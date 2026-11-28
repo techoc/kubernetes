@@ -14,8 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-//TODO: consider making these methods functions, because we don't want helper
-//functions in the k8s.io/api repo.
+// TODO：考虑把这些方法改成函数，因为不希望在 k8s.io/api 仓库中放辅助方法。
 
 package core
 
