@@ -77,9 +77,8 @@ var Funcs = func(codecs runtimeserializer.CodecFactory) []interface{} {
 				// ManagedBy 是可选字段，按需填充以覆盖有无该字段的场景。
 				c.Fill(j.ManagedBy)
 			}
-			// spec.scheduling has structural invariants the random filler can't know
-			// about: a policy is a union (one of basic or gang), and a gang
-			// minCount must be a positive integer.
+			// spec.scheduling 有随机填充器无法推断的结构约束：调度策略是联合体
+			// （basic 与 gang 二选一），且 gang 的 minCount 必须是正整数。
 			if j.Scheduling != nil && j.Scheduling.SchedulingPolicy != nil {
 				if c.Bool() {
 					// 调度策略是联合体：basic 与 gang 二选一。

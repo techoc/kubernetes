@@ -736,7 +736,7 @@ func (t *Tester) testUpdatePropagatesUpdatedObjectError(obj runtime.Object, crea
 	}
 	defer t.delete(ctx, foo)
 
-	// Make sure our transform is called, and sees the expected updatedObject and oldObject
+	// 确认 transform 被调用，且收到预期的 updatedObject 与 oldObject
 	propagateErr := fmt.Errorf("custom updated object error for %v", foo)
 	noopTransform := func(_ context.Context, updatedObject runtime.Object, oldObject runtime.Object) (runtime.Object, error) {
 		return nil, propagateErr

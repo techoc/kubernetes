@@ -183,7 +183,7 @@ func TestCronJobStrategy(t *testing.T) {
 	}
 	now := metav1.Now()
 
-	// ensure we do not change generation for non-spec updates
+	// 非 spec 更新不应改变 generation
 	updatedLabelCronJob := cronJob.DeepCopy()
 	updatedLabelCronJob.Labels = map[string]string{"a": "true"}
 	Strategy.PrepareForUpdate(ctx, updatedLabelCronJob, cronJob)
@@ -201,7 +201,7 @@ func TestCronJobStrategy(t *testing.T) {
 		},
 	}
 
-	// ensure we do not change status
+	// 不应改动 status
 	Strategy.PrepareForUpdate(ctx, updatedCronJob, cronJob)
 	if updatedCronJob.Status.Active != nil {
 		t.Errorf("PrepareForUpdate should have preserved prior version status")
@@ -214,8 +214,8 @@ func TestCronJobStrategy(t *testing.T) {
 		t.Errorf("Expected a validation error")
 	}
 
-	// Make sure we correctly implement the interface.
-	// Otherwise a typo could silently change the default.
+	// 确保正确实现了该接口
+	// 否则拼写错误可能悄悄改变默认值。
 	var gcds rest.GarbageCollectionDeleteStrategy = Strategy
 	if got, want := gcds.DefaultGarbageCollectionPolicy(genericapirequest.NewContext()), rest.DeleteDependents; got != want {
 		t.Errorf("DefaultGarbageCollectionPolicy() = %#v, want %#v", got, want)

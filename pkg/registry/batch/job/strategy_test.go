@@ -674,7 +674,7 @@ func TestJobStrategy_PrepareForCreate(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			if !tc.enableJobManageBy {
-				// TODO: this will be removed in 1.38
+				// TODO: 1.38 中移除该兼容分支
 				featuregatetesting.SetFeatureGateEmulationVersionDuringTest(t, utilfeature.DefaultFeatureGate, utilversion.MustParse("1.32"))
 			}
 			featuregatetesting.SetFeatureGatesDuringTest(t, utilfeature.DefaultFeatureGate, featuregatetesting.FeatureOverrides{
@@ -692,8 +692,8 @@ func TestJobStrategy_PrepareForCreate(t *testing.T) {
 }
 
 func TestJobStrategy_GarbageCollectionPolicy(t *testing.T) {
-	// Make sure we correctly implement the interface.
-	// Otherwise a typo could silently change the default.
+	// 确保正确实现了该接口
+	// 否则拼写错误可能悄悄改变默认值。
 	var gcds rest.GarbageCollectionDeleteStrategy = Strategy
 	if got, want := gcds.DefaultGarbageCollectionPolicy(genericapirequest.NewContext()), rest.DeleteDependents; got != want {
 		t.Errorf("DefaultGarbageCollectionPolicy() = %#v, want %#v", got, want)
@@ -3596,7 +3596,7 @@ func TestStatusStrategy_ValidateUpdate(t *testing.T) {
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			if !tc.enableJobManagedBy {
-				// TODO: this will be removed in 1.37.
+				// TODO: 1.37 中移除该兼容分支
 				featuregatetesting.SetFeatureGateEmulationVersionDuringTest(t, utilfeature.DefaultFeatureGate, utilversion.MustParse("1.33"))
 			}
 			featuregatetesting.SetFeatureGatesDuringTest(t, utilfeature.DefaultFeatureGate, featuregatetesting.FeatureOverrides{

@@ -31,10 +31,10 @@ import (
 // 是为了让多个 scheduler 副本在选主时指向同一个资源；改其中任何一个都会导致
 // 副本之间互相看不见对方的锁。
 const (
-	// SchedulerDefaultLockObjectNamespace defines default scheduler lock object namespace ("kube-system")
+	// SchedulerDefaultLockObjectNamespace 定义调度器锁对象的默认命名空间（"kube-system"）
 	SchedulerDefaultLockObjectNamespace string = metav1.NamespaceSystem
 
-	// SchedulerDefaultLockObjectName defines default scheduler lock object name ("kube-scheduler")
+	// SchedulerDefaultLockObjectName 定义调度器锁对象的默认名称（"kube-scheduler"）
 	SchedulerDefaultLockObjectName = "kube-scheduler"
 
 	// SchedulerDefaultProviderName 是默认 provider 的名字。
@@ -60,7 +60,7 @@ type KubeSchedulerConfiguration struct {
 	ClientConnection componentbaseconfigv1alpha1.ClientConnectionConfiguration `json:"clientConnection"`
 
 	// DebuggingConfiguration 保存调试相关功能的配置。
-	// TODO: We might wanna make this a substruct like Debugging componentbaseconfigv1alpha1.DebuggingConfiguration
+	// TODO: 或许应像 Debugging 那样抽成 componentbaseconfigv1alpha1.DebuggingConfiguration 子结构
 	componentbaseconfigv1alpha1.DebuggingConfiguration `json:""`
 
 	// PercentageOfNodesToScore 是找到足够多可行节点后停止继续搜索的比例。
@@ -148,8 +148,8 @@ func (c *KubeSchedulerConfiguration) EncodeNestedObjects(e runtime.Encoder) erro
 // 可以并存多套插件组合，Pod 通过 spec.schedulerName 选一套，互不影响。
 type KubeSchedulerProfile struct {
 	// SchedulerName 是该 profile 关联的调度器名字。
-	// If SchedulerName matches with the pod's "spec.schedulerName", then the pod
-	// 的 Pod 使用它调度。
+	// 当 SchedulerName 与 Pod 的 "spec.schedulerName" 匹配时，该 Pod
+	// 则使用该 profile 调度。
 	SchedulerName *string `json:"schedulerName,omitempty"`
 
 	// PercentageOfNodesToScore 是找到足够多可行节点后停止继续搜索的比例。
@@ -160,7 +160,7 @@ type KubeSchedulerProfile struct {
 	// 找到 150 个可行节点后就停止继续搜索。
 	// 值为 0 时按集群规模取默认的 5%~50% 比例；
 	// 该值会覆盖全局设置；为空时
-	// global PercentageOfNodesToScore will be used.
+	// 则使用全局 PercentageOfNodesToScore
 	PercentageOfNodesToScore *int32 `json:"percentageOfNodesToScore,omitempty"`
 
 	// Plugins 指定要启用或禁用的插件集合。
@@ -174,7 +174,7 @@ type KubeSchedulerProfile struct {
 
 	// PluginConfig 是可选的插件参数集合，按插件分别配置。
 	// 不写某个插件的参数即表示使用该插件的默认配置。
-	// for that plugin.
+	// 未提供参数时使用插件的默认配置
 	// +listType=map
 	// +listMapKey=name
 	PluginConfig []PluginConfig `json:"pluginConfig,omitempty"`
@@ -194,7 +194,7 @@ type Plugins struct {
 	// QueueSort 是调度队列排序时调用的插件列表。
 	QueueSort PluginSet `json:"queueSort,omitempty"`
 
-	// PreFilter is a list of plugins that should be invoked at "PreFilter" extension point of the scheduling framework.
+	// PreFilter 是在调度框架的 "PreFilter" 扩展点调用的插件列表
 	PreFilter PluginSet `json:"preFilter,omitempty"`
 
 	// Filter 是过滤掉无法运行 Pod 的节点时调用的插件列表。
@@ -219,7 +219,7 @@ type Plugins struct {
 	// PreBind 是绑定 Pod 前调用的插件列表。
 	PreBind PluginSet `json:"preBind,omitempty"`
 
-	// Bind is a list of plugins that should be invoked at "Bind" extension point of the scheduling framework.
+	// Bind 是在调度框架的 "Bind" 扩展点调用的插件列表
 	// 调度器按顺序调用，一旦某个插件成功就跳过其余插件。
 	Bind PluginSet `json:"bind,omitempty"`
 
@@ -229,17 +229,17 @@ type Plugins struct {
 	// MultiPoint 是用于在所有有效扩展点上启用插件的简化配置。
 	// 通过 MultiPoint 启用的插件会自动注册到它实现的每个扩展点；
 	// 通过 MultiPoint 禁用则撤销该行为。
-	// The same is true for disabling "*" through MultiPoint (no default plugins will be automatically registered).
+	// 通过 MultiPoint 禁用 "*" 同理：不会自动注册任何默认插件
 	// 仍可通过各扩展点单独禁用插件。
 	// 插件配置的优先级遵循以下层次：
-	//   1. Specific extension points
-	//   2. Explicitly configured MultiPoint plugins
+	//   1. 具体扩展点的配置
+	//   2. 显式配置的 MultiPoint 插件
 	// 3. 作为 MultiPoint 插件的默认插件集。
 	// 高优先级的配置先生效，并覆盖 MultiPoint 中的设置。
 	// 用户显式配置的插件也优先于默认插件。
 	// 同一层次内 Enabled 优先于 Disabled。例如，某插件既
-	// set in both `multiPoint.Enabled` and `multiPoint.Disabled`, the plugin will be enabled. Similarly,
-	// including `multiPoint.Disabled = '*'` and `multiPoint.Enabled = pluginA` will still register that specific
+	// 同时出现在 `multiPoint.Enabled` 和 `multiPoint.Disabled` 中时，插件仍会启用；同理，
+	// 即使 `multiPoint.Disabled = '*'`，`multiPoint.Enabled = pluginA` 仍会注册该指定插件
 	// 又经由 MultiPoint 配置时，与其它扩展点的行为一致。
 	MultiPoint PluginSet `json:"multiPoint,omitempty"`
 
@@ -261,12 +261,12 @@ type Plugins struct {
 type PluginSet struct {
 	// Enabled 列出在默认插件之外额外启用的插件。
 	// 若默认插件也在配置文件中出现，其权重
-	// be overridden accordingly.
+	// 会相应覆盖这里的权重
 	// 它们在默认插件之后按此处给出的顺序调用。
 	// +listType=atomic
 	Enabled []Plugin `json:"enabled,omitempty"`
 	// Disabled 列出需要关闭的默认插件。
-	// When all default plugins need to be disabled, an array containing only one "*" should be provided.
+	// 若要禁用所有默认插件，应只填入一个 "*"
 	// +listType=map
 	// +listMapKey=name
 	Disabled []Plugin `json:"disabled,omitempty"`
@@ -281,14 +281,14 @@ type Plugin struct {
 }
 
 // PluginConfig 指定插件初始化时传入的参数。
-// A plugin that is invoked at multiple extension points is initialized once. Args can have arbitrary structure.
+// 在多个扩展点被调用的插件只初始化一次；Args 可以是任意结构
 // 如何解释这些参数由插件自己决定。
 // Args 用 RawExtension 而非固定结构，是因为参数形状归插件自己定义；
 // 配置 API 无需认识每个插件的参数类型就能把它们原样带进来。
 type PluginConfig struct {
 	// Name 是被配置插件的名字。
 	Name string `json:"name"`
-	// Args defines the arguments passed to the plugins at the time of initialization. Args can have arbitrary structure.
+	// Args 定义插件初始化时传入的参数，可以是任意结构
 	Args runtime.RawExtension `json:"args,omitempty"`
 }
 
@@ -329,7 +329,7 @@ func (c *PluginConfig) encodeNestedObjects(e runtime.Encoder) error {
 	}
 	// <e> 编码器可能输出 YAML，而上层编码器期望
 	// JSON，因此要把 YAML 转回 JSON。
-	// This is a no-op if <e> produces JSON.
+	// <e> 输出 JSON 时这一步是空操作
 	// 外层配置按 JSON 结构拼装，内层编码器却是可替换的；这里做一次归一，
 	// 免得 RawExtension 里塞进一段 YAML 文本破坏外层输出。
 	json, err := yaml.YAMLToJSON(buf.Bytes())
@@ -358,7 +358,7 @@ type Extender struct {
 	Weight int64 `json:"weight,omitempty"`
 	// bind 调用的 verb，不支持时留空；调用时追加到 URLPrefix 后。
 	// 若扩展实现了该方法，则由它负责把 Pod 绑定到 apiserver，且只允许一个
-	// can implement this function.
+	// 才允许实现该方法
 	BindVerb string `json:"bindVerb,omitempty"`
 	// EnableHTTPS 指定与扩展通信是否使用 https。
 	EnableHTTPS bool `json:"enableHTTPS,omitempty"`
@@ -384,12 +384,12 @@ type Extender struct {
 }
 
 // ExtenderManagedResource 描述扩展资源的管理参数。
-// managed by an extender.
+// 由扩展管理
 type ExtenderManagedResource struct {
 	// Name 是扩展资源的名字。
 	Name string `json:"name"`
 	// IgnoredByScheduler 表示 kube-scheduler 是否应在 predicate
-	// resource when applying predicates.
+	// 在 predicate 中忽略该资源
 	IgnoredByScheduler bool `json:"ignoredByScheduler,omitempty"`
 }
 
@@ -399,26 +399,26 @@ type ExtenderTLSConfig struct {
 	Insecure bool `json:"insecure,omitempty"`
 	// ServerName 作为 SNI 传给服务端，并用于客户端校验证书。
 	// 为空时则使用连接服务端时的主机名校验证书。
-	// server is used.
+	// 作为替代，使用连接服务端时的主机名
 	ServerName string `json:"serverName,omitempty"`
 
-	// Server requires TLS client certificate authentication
+	// 服务端要求 TLS 客户端证书认证
 	CertFile string `json:"certFile,omitempty"`
-	// Server requires TLS client certificate authentication
+	// 服务端要求 TLS 客户端证书认证
 	KeyFile string `json:"keyFile,omitempty"`
 	// 信任的服务端根证书。
 	CAFile string `json:"caFile,omitempty"`
 
 	// CertData 是 PEM 编码的字节，通常来自客户端证书文件。
-	// CertData takes precedence over CertFile
+	// CertData 优先于 CertFile
 	// +listType=atomic
 	CertData []byte `json:"certData,omitempty"`
 	// KeyData 是 PEM 编码的字节，通常来自客户端证书私钥文件。
-	// KeyData takes precedence over KeyFile
+	// KeyData 优先于 KeyFile
 	// +listType=atomic
 	KeyData []byte `json:"keyData,omitempty"`
 	// CAData 是 PEM 编码的字节，通常来自根证书包。
-	// CAData takes precedence over CAFile
+	// CAData 优先于 CAFile
 	// +listType=atomic
 	CAData []byte `json:"caData,omitempty"`
 }
@@ -433,13 +433,13 @@ type DynamicResourcesArgs struct {
 
 	// FilterTimeout 限制每个节点上 filter 操作查找可分配设备
 	// 的最长耗时。
-	// a pod to that node.
+	// 即为该节点上的 Pod 完成过滤
 	// 典型情况下该操作耗时 10~200 毫秒，
 	// 但也会随 ResourceClaim 的请求数、Claim 数量、
 	// ResourceSlice 中发布的设备数量以及
 	// 请求复杂程度而增加。除 CEL 求值外，
 	// 其它检查（如容量核对）同样耗时。
-	// checks, match attributes, etc.).
+	// 属性匹配等检查同样耗时
 	// 因此插件施加该超时。超时后该节点上的 Pod
 	// 被视为不可调度。
 	// 若其它节点过滤成功，则选择那些节点。
@@ -460,14 +460,14 @@ type DynamicResourcesArgs struct {
 	// 若仍可行可能选到同一或其它节点；
 	// 否则进入不可调度队列，
 	// 按集群变化与退避重试。
-	// Defaults & feature gates:
+	// 默认值与特性开关：
 	// - 启用 DRADeviceBindingConditions 时默认 10 分钟。
 	// - 仅当 DRADeviceBindingConditions 与 DRAResourceClaimDeviceStatus 同时启用时有效，
 	//   否则不要填写该字段。
 	// - 禁用 DRADeviceBindingConditions 时填写该字段会报错。
-	// Valid values:
-	//   - >=1s (non-zero). No upper bound is enforced.
-	// Tuning guidance:
+	// 合法取值：
+	//   - >=1s（非零），不设上限
+	// 调优建议：
 	// - 值越小，设备未就绪时重试越快，但驱动就绪较慢时抖动会增加。
 	// - 收紧前请结合调度延迟指标（PreBind duration、
 	//   `scheduler_framework_extension_point_duration_seconds`）与驱动就绪行为评估。

@@ -7536,7 +7536,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 			},
 			terminatingErr: errors.New("unable to terminate"),
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create
+				// 发送创建事件
 				pod := simplePod()
 				w.UpdatePod(tCtx, UpdatePodOptions{
 					UpdateType: kubetypes.SyncPodCreate,
@@ -7545,7 +7545,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				})
 				drainAllWorkers(w)
 
-				// send a delete update
+				// 发送删除更新事件
 				two := int64(2)
 				deleted := metav1.NewTime(time.Unix(2, 0).UTC())
 				updatedPod := &v1.Pod{
@@ -7573,7 +7573,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if !ok || len(r) != 2 || r[1].gracePeriod == nil || *r[1].gracePeriod != 2 {
 					t.Fatalf("unexpected records: %#v", records)
 				}
-				// pod worker thinks pod1 exists, but the kubelet will not have it in the pod manager
+				// pod worker 认为 pod1 存在，但 kubelet 的 pod manager 中没有它
 			},
 			wantWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
 				uid := types.UID("1")
@@ -7584,8 +7584,8 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if !ok || !s.IsTerminationRequested() || !s.IsTerminationStarted() || s.IsFinished() || s.IsWorking() || !s.IsDeleted() {
 					t.Fatalf("unexpected requested pod termination: %#v", s)
 				}
-				// expect we get a pod sync record for kill that should have the same grace period as before (2), but no
-				// running pod because the SyncKnownPods method killed it
+				// 预期收到 kill 的同步记录，宽限期与之前一致（2），但不应有
+				// 运行中的 Pod，因为 SyncKnownPods 已将其终止
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &two},
@@ -7637,15 +7637,15 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if !ok || !s.IsTerminationRequested() || !s.IsTerminationStarted() || !s.IsFinished() || s.IsWorking() || !s.IsDeleted() {
 					t.Fatalf("unexpected requested pod termination: %#v", s)
 				}
-				// expect we get a pod sync record for kill that should have the same grace period as before (2), but no
-				// running pod because the SyncKnownPods method killed it
+				// 预期收到 kill 的同步记录，宽限期与之前一致（2），但不应有
+				// 运行中的 Pod，因为 SyncKnownPods 已将其终止
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &two},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &two},
-					// after the second attempt
+					// 第二次尝试后
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &two},
-					// from termination
+					// 来自终止流程
 					{name: "pod1", terminated: true},
 				}; !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
@@ -7671,7 +7671,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected requested pod termination: %#v", s)
 				}
 
-				// ensure that we recorded the appropriate state for replays
+				// 确认已记录供重放使用的正确状态
 				expectedRunningPod := runtimePod(simplePod())
 				if actual, expected := s.activeUpdate, (&UpdatePodOptions{
 					RunningPod:     expectedRunningPod,
@@ -7680,7 +7680,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected pod activeUpdate: %s", cmp.Diff(expected, actual))
 				}
 
-				// expect that a pod the pod worker does not recognize is force killed with grace period 1
+				// 预期 pod worker 不认识的 Pod 会被以宽限期 1 强制终止
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodKill, runningPod: expectedRunningPod},
 				}; !reflect.DeepEqual(expected, actual) {
@@ -7693,15 +7693,15 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected sync statuses: %#v", w.podSyncStatuses)
 				}
 
-				// expect that a pod the pod worker does not recognize is force killed with grace period 1
+				// 预期 pod worker 不认识的 Pod 会被以宽限期 1 强制终止
 				expectedRunningPod := runtimePod(simplePod())
 				if actual, expected := records[uid], []syncPodRecord{
-					// first attempt, did not succeed
+					// 第一次尝试未成功
 					{name: "pod1", updateType: kubetypes.SyncPodKill, runningPod: expectedRunningPod},
-					// second attempt, should succeed
+					// 第二次尝试应当成功
 					{name: "pod1", updateType: kubetypes.SyncPodKill, runningPod: expectedRunningPod},
-					// because this is a runtime pod, we don't have enough info to invoke syncTerminatedPod and so
-					// we exit after the retry succeeds
+					// 这是运行时 Pod，信息不足以调用 syncTerminatedPod，因此
+					// 重试成功后直接退出
 				}; !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
@@ -7723,7 +7723,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected requested pod termination: %#v", s)
 				}
 
-				// pod was synced once
+				// Pod 只被同步了一次
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 				}; !reflect.DeepEqual(expected, actual) {
@@ -7745,12 +7745,10 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				# TYPE kubelet_orphaned_runtime_pods_total counter
 				kubelet_orphaned_runtime_pods_total 0
 				`,
-				// Note that this test simulates a net-new pod being discovered during HandlePodCleanups that was not
-				// delivered to the pod worker via HandlePodAdditions - there is no *known* scenario that can happen, but
-				// we want to capture it in the metric. The more likely scenario is that a static pod with a predefined
-				// UID is updated, which causes pod config to deliver DELETE -> ADD while the old pod is still shutting
-				// down and the pod worker to ignore the ADD. The HandlePodCleanups method then is responsible for syncing
-				// that pod to the pod worker so that it restarts.
+				// 本测试模拟 HandlePodCleanups 发现一个未经 HandlePodAdditions 投递给 pod worker 的全新 Pod；
+				// 已知场景不会触发这一路径，但我们需要在指标中覆盖它。更常见的情形是预设 UID 的静态 Pod 被更新，
+				// 此时 pod config 会在旧 Pod 仍在关闭时投递 DELETE -> ADD，而 pod worker 忽略该 ADD，
+				// 随后由 HandlePodCleanups 负责将该 Pod 同步给 pod worker 以重启它。
 				metrics.RestartedPodTotal.FQName(): `# HELP kubelet_restarted_pods_total [ALPHA] Number of pods that have been restarted because they were deleted and recreated with the same UID while the kubelet was watching them (common for static pods, extremely uncommon for API pods)
 				# TYPE kubelet_restarted_pods_total counter
 				kubelet_restarted_pods_total{static=""} 1
@@ -7787,7 +7785,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if len(w.podSyncStatuses) != 0 {
 					t.Fatalf("unexpected sync statuses: %#v", w.podSyncStatuses)
 				}
-				// no pod sync record was delivered
+				// 未投递任何 Pod 同步记录
 				if actual, expected := records[uid], []syncPodRecord(nil); !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
@@ -7807,12 +7805,10 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				# TYPE kubelet_orphaned_runtime_pods_total counter
 				kubelet_orphaned_runtime_pods_total 0
 				`,
-				// Note that this test simulates a net-new pod being discovered during HandlePodCleanups that was not
-				// delivered to the pod worker via HandlePodAdditions - there is no *known* scenario that can happen, but
-				// we want to capture it in the metric. The more likely scenario is that a static pod with a predefined
-				// UID is updated, which causes pod config to deliver DELETE -> ADD while the old pod is still shutting
-				// down and the pod worker to ignore the ADD. The HandlePodCleanups method then is responsible for syncing
-				// that pod to the pod worker so that it restarts.
+				// 本测试模拟 HandlePodCleanups 发现一个未经 HandlePodAdditions 投递给 pod worker 的全新 Pod；
+				// 已知场景不会触发这一路径，但我们需要在指标中覆盖它。更常见的情形是预设 UID 的静态 Pod 被更新，
+				// 此时 pod config 会在旧 Pod 仍在关闭时投递 DELETE -> ADD，而 pod worker 忽略该 ADD，
+				// 随后由 HandlePodCleanups 负责将该 Pod 同步给 pod worker 以重启它。
 				metrics.RestartedPodTotal.FQName(): `# HELP kubelet_restarted_pods_total [ALPHA] Number of pods that have been restarted because they were deleted and recreated with the same UID while the kubelet was watching them (common for static pods, extremely uncommon for API pods)
 				# TYPE kubelet_restarted_pods_total counter
 				kubelet_restarted_pods_total{static=""} 0
@@ -7852,7 +7848,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if len(w.podSyncStatuses) != 0 {
 					t.Fatalf("unexpected sync statuses: %#v", w.podSyncStatuses)
 				}
-				// no pod sync record was delivered
+				// 未投递任何 Pod 同步记录
 				if actual, expected := records[uid], []syncPodRecord(nil); !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
@@ -7872,12 +7868,10 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				# TYPE kubelet_orphaned_runtime_pods_total counter
 				kubelet_orphaned_runtime_pods_total 0
 				`,
-				// Note that this test simulates a net-new pod being discovered during HandlePodCleanups that was not
-				// delivered to the pod worker via HandlePodAdditions - there is no *known* scenario that can happen, but
-				// we want to capture it in the metric. The more likely scenario is that a static pod with a predefined
-				// UID is updated, which causes pod config to deliver DELETE -> ADD while the old pod is still shutting
-				// down and the pod worker to ignore the ADD. The HandlePodCleanups method then is responsible for syncing
-				// that pod to the pod worker so that it restarts.
+				// 本测试模拟 HandlePodCleanups 发现一个未经 HandlePodAdditions 投递给 pod worker 的全新 Pod；
+				// 已知场景不会触发这一路径，但我们需要在指标中覆盖它。更常见的情形是预设 UID 的静态 Pod 被更新，
+				// 此时 pod config 会在旧 Pod 仍在关闭时投递 DELETE -> ADD，而 pod worker 忽略该 ADD，
+				// 随后由 HandlePodCleanups 负责将该 Pod 同步给 pod worker 以重启它。
 				metrics.RestartedPodTotal.FQName(): `# HELP kubelet_restarted_pods_total [ALPHA] Number of pods that have been restarted because they were deleted and recreated with the same UID while the kubelet was watching them (common for static pods, extremely uncommon for API pods)
 				# TYPE kubelet_restarted_pods_total counter
 				kubelet_restarted_pods_total{static=""} 0
@@ -7930,7 +7924,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 			},
 			terminatingErr: errors.New("unable to terminate"),
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create
+				// 发送创建事件
 				pod := &v1.Pod{
 					ObjectMeta: metav1.ObjectMeta{Name: "pod1", Namespace: "ns1", UID: types.UID("1")},
 					Spec: v1.PodSpec{
@@ -7946,7 +7940,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				})
 				drainAllWorkers(w)
 
-				// send a delete update
+				// 发送删除更新事件
 				updatedPod := &v1.Pod{
 					ObjectMeta: metav1.ObjectMeta{
 						Name:                       "pod1",
@@ -7969,7 +7963,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				})
 				drainAllWorkers(w)
 
-				// pod worker thinks pod1 is terminated and pod1 visible to config
+				// pod worker 认为 pod1 已终止，而 config 仍可见 pod1
 				if actual, expected := records[updatedPod.UID], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &two},
@@ -7987,7 +7981,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected requested pod termination: %#v", s)
 				}
 
-				// no pod sync record was delivered
+				// 未投递任何 Pod 同步记录
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &two},
@@ -8006,9 +8000,9 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 			},
 			terminatingErr: errors.New("unable to terminate"),
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create of a static pod
+				// 发送静态 Pod 的创建事件
 				pod := staticPod()
-				// block startup of the static pod due to full name collision
+				// 因名称完全冲突而阻塞静态 Pod 启动
 				w.startedStaticPodsByFullname[kubecontainer.GetPodFullName(pod)] = types.UID("2")
 
 				w.UpdatePod(tCtx, UpdatePodOptions{
@@ -8021,12 +8015,12 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if _, ok := records[pod.UID]; ok {
 					t.Fatalf("unexpected records: %#v", records)
 				}
-				// pod worker is unaware of pod1 yet, and the kubelet will not have it in the pod manager
+				// pod worker 尚不知道 pod1，kubelet 的 pod manager 中也没有它
 			},
 			wantWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// the pod is not started and is cleaned, but the runtime state causes us to reenter
-				// and perform a direct termination (we never observed the pod as being started by
-				// us, and so it is safe to completely tear down)
+				// Pod 未启动即被清理，但运行时状态导致重新进入
+				// 并直接终止（我们从未观察到该 Pod 由自己启动，
+				// 因此可以安全地彻底清理）
 				uid := types.UID("1")
 				if len(w.podSyncStatuses) != 1 {
 					t.Fatalf("unexpected sync statuses: %#v", w.podSyncStatuses)
@@ -8037,7 +8031,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Errorf("unexpected requested pod termination: %#v", s)
 				}
 
-				// ensure that we recorded the appropriate state for replays
+				// 确认已记录供重放使用的正确状态
 				expectedRunningPod := runtimePod(simplePod())
 				if actual, expected := s.activeUpdate, (&UpdatePodOptions{
 					RunningPod:     expectedRunningPod,
@@ -8046,10 +8040,10 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected pod activeUpdate: %s", cmp.Diff(expected, actual))
 				}
 
-				// sync is never invoked
+				// 不应触发同步
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodKill, runningPod: expectedRunningPod},
-					// this pod is detected as an orphaned running pod and will exit
+					// 该 Pod 被识别为孤立的运行中 Pod，将直接退出
 				}; !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
@@ -8060,12 +8054,12 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected sync statuses: %#v", w.podSyncStatuses)
 				}
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				expectedRunningPod := runtimePod(simplePod())
 				if actual, expected := records[uid], []syncPodRecord{
-					// first attempt, syncTerminatingPod failed with an error
+					// 第一次尝试 syncTerminatingPod 返回错误
 					{name: "pod1", updateType: kubetypes.SyncPodKill, runningPod: expectedRunningPod},
-					// second attempt
+					// 第二次尝试
 					{name: "pod1", updateType: kubetypes.SyncPodKill, runningPod: expectedRunningPod},
 				}; !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
@@ -8079,9 +8073,9 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				staticPod(),
 			},
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create of a static pod
+				// 发送静态 Pod 的创建事件
 				pod := staticPod()
-				// block startup of the static pod due to full name collision
+				// 因名称完全冲突而阻塞静态 Pod 启动
 				w.startedStaticPodsByFullname[kubecontainer.GetPodFullName(pod)] = types.UID("2")
 
 				w.UpdatePod(tCtx, UpdatePodOptions{
@@ -8094,7 +8088,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if _, ok := records[pod.UID]; ok {
 					t.Fatalf("unexpected records: %#v", records)
 				}
-				// pod worker is unaware of pod1 yet
+				// pod worker 尚不知道 pod1
 			},
 			wantWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
 				uid := types.UID("1")
@@ -8106,7 +8100,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Errorf("unexpected requested pod termination: %#v", s)
 				}
 
-				// expect that no sync calls are made, since the pod doesn't ever start
+				// Pod 从未启动，因此不应产生任何同步调用
 				if actual, expected := records[uid], []syncPodRecord(nil); !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
@@ -8142,9 +8136,9 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 			wantErr:        false,
 			terminatingErr: errors.New("unable to terminate"),
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create of a static pod
+				// 发送静态 Pod 的创建事件
 				pod := staticPod()
-				// block startup of the static pod due to full name collision
+				// 因名称完全冲突而阻塞静态 Pod 启动
 				w.startedStaticPodsByFullname[kubecontainer.GetPodFullName(pod)] = types.UID("2")
 
 				w.UpdatePod(tCtx, UpdatePodOptions{
@@ -8157,7 +8151,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if _, ok := records[pod.UID]; ok {
 					t.Fatalf("unexpected records: %#v", records)
 				}
-				// pod worker is unaware of pod1 yet, and the kubelet will not have it in the pod manager
+				// pod worker 尚不知道 pod1，kubelet 的 pod manager 中也没有它
 			},
 			wantWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
 				uid := types.UID("1")
@@ -8165,7 +8159,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected sync statuses: %#v", w.podSyncStatuses)
 				}
 
-				// expect that no sync calls are made, since the pod doesn't ever start
+				// Pod 从未启动，因此不应产生任何同步调用
 				if actual, expected := records[uid], []syncPodRecord(nil); !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
@@ -8189,7 +8183,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 			},
 			terminatingErr: errors.New("unable to terminate"),
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create of a static pod
+				// 发送静态 Pod 的创建事件
 				pod := staticPod()
 
 				w.UpdatePod(tCtx, UpdatePodOptions{
@@ -8199,7 +8193,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				})
 				drainAllWorkers(w)
 
-				// terminate the pod (which won't complete) and then deliver a recreate by that same UID
+				// 终止 Pod（不会完成），再投递同 UID 的重建事件
 				w.UpdatePod(tCtx, UpdatePodOptions{
 					UpdateType: kubetypes.SyncPodKill,
 					StartTime:  time.Unix(2, 0).UTC(),
@@ -8214,14 +8208,14 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				})
 				drainAllWorkers(w)
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				if actual, expected := records[pod.UID], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &one},
 				}; !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
-				// pod worker is aware of pod1, but the kubelet will not have it in the pod manager
+				// pod worker 知道 pod1，但 kubelet 的 pod manager 中没有它
 			},
 			wantWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
 				uid := types.UID("1")
@@ -8233,7 +8227,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Errorf("unexpected requested pod termination: %#v", s)
 				}
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &one},
@@ -8298,7 +8292,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 			},
 			terminatingErr: errors.New("unable to terminate"),
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create of a static pod
+				// 发送静态 Pod 的创建事件
 				pod := staticPod()
 
 				w.UpdatePod(tCtx, UpdatePodOptions{
@@ -8308,13 +8302,13 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				})
 				drainAllWorkers(w)
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				if actual, expected := records[pod.UID], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 				}; !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
-				// pod worker is aware of pod1, but the kubelet will not have it in the pod manager
+				// pod worker 知道 pod1，但 kubelet 的 pod manager 中没有它
 			},
 			wantWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
 				uid := types.UID("1")
@@ -8326,7 +8320,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Errorf("unexpected requested pod termination: %#v", s)
 				}
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill},
@@ -8341,7 +8335,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 			runtimePods:    []*containertest.FakePod{},
 			terminatingErr: errors.New("unable to terminate"),
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// send a create of a static pod
+				// 发送静态 Pod 的创建事件
 				pod := staticPod()
 
 				w.UpdatePod(tCtx, UpdatePodOptions{
@@ -8352,13 +8346,13 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				})
 				drainAllWorkers(w)
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				if actual, expected := records[pod.UID], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 				}; !reflect.DeepEqual(expected, actual) {
 					t.Fatalf("unexpected pod sync records: %s", cmp.Diff(expected, actual, cmp.AllowUnexported(syncPodRecord{})))
 				}
-				// pod worker is aware of pod1, but the kubelet will not have it in the pod manager
+				// pod worker 知道 pod1，但 kubelet 的 pod manager 中没有它
 			},
 			wantWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
 				uid := types.UID("1")
@@ -8370,7 +8364,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Errorf("unexpected requested pod termination: %#v", s)
 				}
 
-				// ensure that we recorded the appropriate state for replays
+				// 确认已记录供重放使用的正确状态
 				expectedPod := staticPod()
 				if actual, expected := s.activeUpdate, (&UpdatePodOptions{
 					Pod:       expectedPod,
@@ -8379,7 +8373,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected pod activeUpdate: %s", cmp.Diff(expected, actual))
 				}
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill},
@@ -8397,7 +8391,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Errorf("unexpected requested pod termination: %#v", s)
 				}
 
-				// ensure that we recorded the appropriate state for replays
+				// 确认已记录供重放使用的正确状态
 				expectedPod := staticPod()
 				if actual, expected := s.activeUpdate, (&UpdatePodOptions{
 					Pod:       expectedPod,
@@ -8406,11 +8400,11 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 					t.Fatalf("unexpected pod activeUpdate: %s", cmp.Diff(expected, actual))
 				}
 
-				// expect we get a pod sync record for kill that should have the default grace period
+				// 预期收到 kill 的同步记录，宽限期应为默认值
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill},
-					// second attempt at kill
+					// 第二次 kill 尝试
 					{name: "pod1", updateType: kubetypes.SyncPodKill},
 					{name: "pod1", terminated: true},
 				}; !reflect.DeepEqual(expected, actual) {
@@ -8429,7 +8423,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				}(),
 			},
 			prepareWorker: func(t *testing.T, w *podWorkers, records map[types.UID][]syncPodRecord) {
-				// simulate a delete and recreate of the static pod
+				// 模拟静态 Pod 的删除与重建
 				pod := simplePod()
 				w.UpdatePod(tCtx, UpdatePodOptions{
 					UpdateType: kubetypes.SyncPodCreate,
@@ -8461,8 +8455,8 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 				if s.pendingUpdate != nil || s.activeUpdate == nil || s.activeUpdate.Pod == nil || s.activeUpdate.Pod.Annotations["version"] != "2" {
 					t.Fatalf("unexpected restarted pod: %#v", s.activeUpdate.Pod)
 				}
-				// expect we get a pod sync record for kill that should have the same grace period as before (2), but no
-				// running pod because the SyncKnownPods method killed it
+				// 预期收到 kill 的同步记录，宽限期与之前一致（2），但不应有
+				// 运行中的 Pod，因为 SyncKnownPods 已将其终止
 				if actual, expected := records[uid], []syncPodRecord{
 					{name: "pod1", updateType: kubetypes.SyncPodCreate},
 					{name: "pod1", updateType: kubetypes.SyncPodKill, gracePeriod: &one},
@@ -8516,7 +8510,7 @@ func TestKubelet_HandlePodCleanups(t *testing.T) {
 	// 每个用例先重置指标，避免累计值互相干扰。
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// clear the metrics for testing
+			// 清理指标，避免影响后续测试
 			metrics.Register()
 			for _, metric := range []interface{ Reset() }{
 				metrics.DesiredPodCount,
@@ -8743,8 +8737,7 @@ func TestDefaultKubeletMappings(t *testing.T) {
 			gotFirstID, gotRangeLen := defaultKubeletMappings(tc.idsPerPod)
 			assert.Equal(t, tc.wantFirstID, gotFirstID)
 			assert.Equal(t, tc.wantRangeLen, gotRangeLen)
-			// The last ID of the range must stay below 2^32-1, which the kernel
-			// treats as an invalid ID.
+			// ID 范围的上界必须小于 2^32-1，内核将该值视为非法 ID
 			assert.Less(t, uint64(gotFirstID)+uint64(gotRangeLen)-1, uint64(math.MaxUint32))
 		})
 	}
@@ -8924,7 +8917,7 @@ func TestMakeEnvironmentVariablesWithFileKeyRef(t *testing.T) {
 		return filePath
 	}
 
-	// Test cases for FileKeyRef feature gate
+	// FileKeyRef 特性开关的测试用例
 	testCases := []struct {
 		name          string
 		container     *v1.Container
@@ -9490,7 +9483,7 @@ func TestMakemountsSubpathCleanupAccumulation(t *testing.T) {
 	volPath := filepath.Join(podDir, "volumes", "disk")
 	require.NoError(t, os.MkdirAll(volPath, 0755))
 
-	// Create the subpath directories on disk so PathExists returns true
+	// 在磁盘上创建子路径目录，使 PathExists 返回 true
 	sub1 := filepath.Join(volPath, "sub1")
 	sub2 := filepath.Join(volPath, "sub2")
 	sub3 := filepath.Join(volPath, "sub3")
@@ -9560,7 +9553,7 @@ func TestMakemountsSubpathCleanupAccumulation(t *testing.T) {
 				VolumeMounts: tc.volumeMounts,
 			}
 
-			// FakeHostUtil with the subpath directories registered so PathExists returns true
+			// 注册了子路径目录的 FakeHostUtil，使 PathExists 返回 true
 			fhu := hostutil.NewFakeHostUtil(map[string]hostutil.FileType{
 				sub1: hostutil.FileTypeDirectory,
 				sub2: hostutil.FileTypeDirectory,
@@ -9586,7 +9579,7 @@ func TestMakemountsSubpathCleanupAccumulation(t *testing.T) {
 				require.NoError(t, err)
 			}
 
-			// Call the cleanup action returned by makeMounts
+			// 调用 makeMounts 返回的清理函数
 			require.NotNil(t, cleanupAction, "cleanupAction should never be nil")
 			cleanupAction()
 

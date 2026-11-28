@@ -271,8 +271,8 @@ func Convert_v1_ResourceList_To_core_ResourceList(in *v1.ResourceList, out *core
 	}
 	for key, val := range *in {
 		// 相关处理已移至默认值填充逻辑。
-		// TODO(#18538): We round up resource values to milli scale to maintain API compatibility.
-		// In the future, we should instead reject values that need rounding.
+		// TODO(#18538): 为保持 API 兼容，这里将资源值向上取整到毫级精度；
+		// 未来应改为直接拒绝需要取整的值。
 		// const milliScale = -3
 		// val.RoundUp(milliScale)
 

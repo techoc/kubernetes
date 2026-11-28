@@ -553,18 +553,18 @@ const FeatureC Feature = "FeatureC"
 		Report:   func(d analysis.Diagnostic) { reportCalled = true },
 	}
 
-	// Configure the analyzer to treat test.go as a target file
+	// 配置 analyzer，将 test.go 视为目标文件
 	config := Config{
 		Files: []string{"test.go"},
 	}
 
-	// Run the analyzer
+	// 运行 analyzer
 	_, err = run(pass, config)
 	if err != nil {
 		t.Errorf("run returned an error: %v", err)
 	}
 
-	// Check that Report was NOT called, since non-parenthesized declarations are skipped
+	// 非括号声明会被跳过，因此不应触发 Report
 	if reportCalled {
 		t.Errorf("Expected Report not to be called for non-parenthesized declarations")
 	}

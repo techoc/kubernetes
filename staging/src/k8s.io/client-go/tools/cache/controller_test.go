@@ -1263,7 +1263,7 @@ func testResetWatch(t *testing.T, ctx context.Context, source *fcache.FakeContro
 }
 
 // TestStoreResourceVersion 验证 Store 会随 update/delete 事件推进
-// LastStoreSyncResourceVersion。
+// LastStoreSyncResourceVersion 字段
 func TestStoreResourceVersion(t *testing.T) {
 	_, ctx := ktesting.NewTestContext(t)
 	ctx, cancel := context.WithCancel(ctx)
@@ -1332,11 +1332,11 @@ func testResourceVersion(t *testing.T, ctx context.Context, source *fcache.FakeC
 	})
 	require.NoError(t, recorder.waitForEventCount(ctx, 1, 5*time.Second), "Controller failed to receive update event, got: %v", recorder.getHistory())
 	history = recorder.getHistory()
-	// The stored resource version should have changed.
+	// 存储的 resourceVersion 应随事件更新
 	assert.Equal(t, history[0].EventRV, store.LastStoreSyncResourceVersion())
 
 	recorder.clearHistory()
-	// Delete the pod.
+	// 删除 Pod
 	source.Delete(&v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "pod-1",
@@ -1345,7 +1345,7 @@ func testResourceVersion(t *testing.T, ctx context.Context, source *fcache.FakeC
 	})
 	require.NoError(t, recorder.waitForEventCount(ctx, 1, 5*time.Second), "Controller failed to receive delete event, got: %v", recorder.getHistory())
 	history = recorder.getHistory()
-	// The stored resource version should have changed.
+	// 存储的 resourceVersion 应随事件更新
 	assert.Equal(t, history[0].EventRV, store.LastStoreSyncResourceVersion())
 }
 
@@ -1367,7 +1367,7 @@ func TestStoreResourceVersionWithNonMetaTransform(t *testing.T) {
 		source.Shutdown()
 	})
 
-	// Create a keyfunc that does not rely on object metadata.
+	// 使用不依赖对象元数据的 keyFunc
 	keyFunc := func(obj interface{}) (string, error) {
 		return "pod-1", nil
 	}
@@ -1421,8 +1421,8 @@ func testResourceVersionWithNonMetaTransform(t *testing.T, ctx context.Context, 
 	assert.Equal(t, "pod-1", history[0].Key)
 	assert.True(t, history[0].IsInInitialList)
 
-	// The stored resource version should stay at the initial value given by the replace event since
-	// the update event does not have metadata.
+	// update 事件不含元数据，存储的 resourceVersion 应保持在 replace 事件
+	// 给出的初始值
 	replaceRV := store.LastStoreSyncResourceVersion()
 	recorder.clearHistory()
 	// 更新 Pod 标签以提升 resourceVersion。
@@ -1436,11 +1436,11 @@ func testResourceVersionWithNonMetaTransform(t *testing.T, ctx context.Context, 
 		},
 	})
 	require.NoError(t, recorder.waitForEventCount(ctx, 1, 5*time.Second), "Controller failed to receive update event, got: %v", recorder.getHistory())
-	// The stored resource version should not be changed due to the transform.
+	// Transform 不应改变存储的 resourceVersion
 	assert.Equal(t, replaceRV, store.LastStoreSyncResourceVersion())
 
 	recorder.clearHistory()
-	// Modify the pod but do not send the event.
+	// 修改 Pod 但不投递事件
 	source.ModifyDropWatch(&v1.Pod{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      "pod-1",
@@ -1450,11 +1450,11 @@ func testResourceVersionWithNonMetaTransform(t *testing.T, ctx context.Context, 
 			},
 		},
 	})
-	// Trigger a replace by resetting the watch
+	// 重置 watch 以触发 replace
 	source.ResetWatch()
 
 	require.NoError(t, recorder.waitForEventCount(ctx, 1, 5*time.Second), "Controller failed to receive replace event, got: %v", recorder.getHistory())
-	// The stored resource version should be updated to the replace events RV.
+	// 存储的 resourceVersion 应更新为 replace 事件的 RV
 	assert.Equal(t, "3", store.LastStoreSyncResourceVersion())
 }
 
@@ -1589,11 +1589,11 @@ func sortDeleteEventsByKey(events []eventRecord) []eventRecord {
 	sort.Slice(events, func(i, j int) bool {
 		eventI := events[i]
 		eventJ := events[j]
-		// sort delete events for different objects by key
+		// 不同对象的删除事件按 key 排序
 		if eventI.Action == "delete" && eventJ.Action == "delete" && eventI.Key != eventJ.Key {
 			return eventI.Key < eventJ.Key
 		}
-		// keep existing order otherwise
+		// 其余情况保持原有顺序
 		return i < j
 	})
 	return events

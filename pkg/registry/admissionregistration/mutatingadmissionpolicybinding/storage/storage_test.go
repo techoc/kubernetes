@@ -33,7 +33,7 @@ import (
 	"k8s.io/kubernetes/pkg/registry/admissionregistration/resolver"
 	"k8s.io/kubernetes/pkg/registry/registrytest"
 
-	// Ensure that admissionregistration package is initialized.
+	// 确保 admissionregistration 包已完成初始化
 	_ "k8s.io/kubernetes/pkg/apis/admissionregistration/install"
 )
 
@@ -47,9 +47,9 @@ func TestCreate(t *testing.T) {
 			test := genericregistrytest.New(t, storage.Store).ClusterScope()
 
 			test.TestCreate(
-				// valid
+				// 合法
 				configuration,
-				// invalid
+				// 非法
 				newPolicyBinding(""),
 			)
 		})
@@ -64,15 +64,15 @@ func TestUpdate(t *testing.T) {
 		t.Run(b.Name, func(t *testing.T) {
 			test := genericregistrytest.New(t, storage.Store).ClusterScope()
 			test.TestUpdate(
-				// valid
+				// 合法
 				b,
-				// updateFunc
+				// 更新函数
 				func(obj runtime.Object) runtime.Object {
 					object := obj.(*admissionregistration.MutatingAdmissionPolicyBinding)
 					object.Labels = map[string]string{"c": "d"}
 					return object
 				},
-				// invalid updateFunc
+				// 非法的更新函数
 				func(obj runtime.Object) runtime.Object {
 					object := obj.(*admissionregistration.MutatingAdmissionPolicyBinding)
 					object.Name = ""

@@ -97,10 +97,10 @@ func TestSetDefaultAllocationModeWithSubRequests(t *testing.T) {
 	defaultMode := v1beta1.DeviceAllocationModeExactCount
 	defaultCount := int64(1)
 	output := roundTrip(t, runtime.Object(claim)).(*v1beta1.ResourceClaim)
-	// fields on the top-level DeviceRequest should not change
+	// 顶层 DeviceRequest 的字段不应改变
 	assert.Equal(t, nilValueMode, output.Spec.Devices.Requests[0].AllocationMode)
 	assert.Equal(t, nilValueCount, output.Spec.Devices.Requests[0].Count)
-	// fields on the subRequests should be defaulted.
+	// subRequests 上的字段应被填充默认值
 	assert.Equal(t, defaultMode, output.Spec.Devices.Requests[0].FirstAvailable[0].AllocationMode)
 	assert.Equal(t, defaultCount, output.Spec.Devices.Requests[0].FirstAvailable[0].Count)
 	assert.Equal(t, defaultMode, output.Spec.Devices.Requests[0].FirstAvailable[1].AllocationMode)

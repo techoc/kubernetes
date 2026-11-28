@@ -129,24 +129,24 @@ type KubeletConfiguration struct {
 	// podLogsDir 是 kubelet 放置 Pod 日志文件的自定义根目录路径。
 	// 默认值："/var/log/pods/"
 	// 注意：不建议把临时目录用作日志目录，可能在多处引发意外行为。
-	// unexpected behavior in many places.
+	// 多处引发意外行为
 	// +optional
 	PodLogsDir string `json:"podLogsDir,omitempty"`
 	// 同步周期是Pod状态收敛速度上限，过于频繁会放大 apiserver 与运行时压力。
 	// syncFrequency 是同步运行中容器与配置的最大周期。
-	// containers and config.
+	// 运行的容器与配置
 	// 默认值："1m"
 	// +optional
 	SyncFrequency metav1.Duration `json:"syncFrequency,omitempty"`
 	// 文件检查周期决定静态 Pod 与清单文件的变更感知延迟。
 	// fileCheckFrequency 是检查配置文件是否有新数据的间隔。
-	// new data.
+	// 是否有新数据
 	// 默认值："20s"
 	// +optional
 	FileCheckFrequency metav1.Duration `json:"fileCheckFrequency,omitempty"`
 	// HTTP 检查周期决定从 URL 获取静态 Pod 清单的更新频率。
 	// httpCheckFrequency 是检查 http 是否有新数据的间隔。
-	// Default: "20s"
+	// 默认值："20s"
 	// +optional
 	HTTPCheckFrequency metav1.Duration `json:"httpCheckFrequency,omitempty"`
 	// 通过 URL 获取静态 Pod 清单时，kubelet 会按 HTTPCheckFrequency 轮询。
@@ -161,7 +161,7 @@ type KubeletConfiguration struct {
 	StaticPodURLHeader map[string][]string `json:"staticPodURLHeader,omitempty"`
 	// 监听地址设为 0.0.0.0 会暴露所有网卡，需配合认证授权使用。
 	// address 是 kubelet 提供服务的 IP 地址（设为 0.0.0.0 表示监听所有网卡）。
-	// for all interfaces).
+	// 表示监听所有网卡）
 	// 默认值："0.0.0.0"
 	// +optional
 	Address string `json:"address,omitempty"`
@@ -173,7 +173,7 @@ type KubeletConfiguration struct {
 	Port int32 `json:"port,omitempty"`
 	// 只读端口无认证授权，生产环境应保持禁用；设为 0 即关闭该服务。
 	// readOnlyPort 是 kubelet 提供服务的只读端口，不带认证/授权。
-	// no authentication/authorization.
+	// 不带认证/授权）
 	// 端口号必须在 1 到 65535（含）之间。
 	// 设为 0 表示禁用只读服务。
 	// 默认值：0（禁用）
@@ -220,7 +220,7 @@ type KubeletConfiguration struct {
 	// 证书轮换依赖 CSR 审批方，无人审批时轮换不会生效。
 	// rotateCertificates 启用客户端证书轮换：kubelet 向 certificates.k8s.io API
 	// 申请新证书，需要有审批者批准证书签名请求。
-	// certificate signing requests.
+	// 证书签名请求
 	// 默认值：false
 	// +optional
 	RotateCertificates bool `json:"rotateCertificates,omitempty"`
@@ -270,22 +270,22 @@ type KubeletConfiguration struct {
 	// 决定节点上已有镜像是否仍要校验凭据，是安全与可用性的取舍。
 	// imagePullCredentialsVerificationPolicy 决定当 Pod 请求节点上已有的镜像时
 	// 如何校验凭据：
-	// - NeverVerify
+	//   - NeverVerify：节点上任何人都能使用已有的镜像
 	// - 节点上任何人都能使用节点上已有的任何镜像
-	// - NeverVerifyPreloadedImages
+	//   - NeverVerifyPreloadedImages：由 kubelet 之外的方式拉取的镜像
 	// - 由 kubelet 之外的方式拉取到节点上的镜像
 	// 无需重新校验拉取凭据即可使用
-	// - NeverVerifyAllowlistedImages
+	//   - NeverVerifyAllowlistedImages：仅白名单镜像
 	// - 类似 "NeverVerifyPreloadedImages"，但只有
 	// `preloadedImagesVerificationAllowlist` 中的节点镜像无需重新校验
-	// - AlwaysVerify
+	//   - AlwaysVerify：所有镜像都要求重新校验凭据
 	// - 所有镜像都要求重新校验凭据
 	// +optional
 	ImagePullCredentialsVerificationPolicy ImagePullCredentialsVerificationPolicy `json:"imagePullCredentialsVerificationPolicy,omitempty"`
 	// 白名单只接受不含 tag/digest 的镜像 spec，并支持末尾 /* 通配一整段路径。
 	// preloadedImagesVerificationAllowlist 指定在 "NeverVerifyAllowlistedImages"
 	// 策略下免于凭据重新校验的镜像列表。
-	// `imagePullCredentialsVerificationPolicy`.
+	// 策略下生效
 	// 列表接受完整的路径段通配符后缀 "/*"。
 	// 只使用不带 tag 或 digest 的镜像名。
 	// +optional
@@ -301,7 +301,7 @@ type KubeletConfiguration struct {
 	// eventBurst 是事件创建的突发上限：允许临时突发到此数量，但仍不超过 eventRecordQPS。
 	// 但仍不超过 eventRecordQPS。
 	// 该值不能为负数，且仅在 eventRecordQPS > 0 时有效。
-	// when eventRecordQPS > 0.
+	// 且 eventRecordQPS > 0
 	// 默认值：100
 	// +optional
 	EventBurst int32 `json:"eventBurst,omitempty"`
@@ -336,7 +336,7 @@ type KubeletConfiguration struct {
 	// 设置后容器会在主机搜索域之外追加集群域名，用于解析集群内服务。
 	// clusterDomain 是本集群的 DNS 域。设置后 kubelet 会让所有容器在宿主机的搜索域之外
 	// 再搜索该域。
-	// host's search domains.
+	// 宿主机的搜索域之外
 	// 默认值：""
 	// +optional
 	ClusterDomain string `json:"clusterDomain,omitempty"`
@@ -366,11 +366,11 @@ type KubeletConfiguration struct {
 	// nodeStatusReportFrequency 是节点状态不变时 kubelet 向 API Server 上报的频率。
 	// 只要检测到变化，kubelet 会忽略该频率立即上报。
 	// 会忽略该频率并立即上报节点状态，只要检测到任何变化。
-	// is detected.
+	// 只要检测到变化
 	// nodeStatusReportFrequency 默认值为 5m；但若显式设置了
 	// nodeStatusUpdateFrequency，为向后兼容，其默认值会改为
 	// 与 nodeStatusUpdateFrequency 相同。
-	// nodeStatusUpdateFrequency for backward compatibility.
+	// 与 nodeStatusUpdateFrequency 相同，以保持向后兼容
 	// 默认值："5m"
 	// +optional
 	NodeStatusReportFrequency metav1.Duration `json:"nodeStatusReportFrequency,omitempty"`
@@ -387,7 +387,7 @@ type KubeletConfiguration struct {
 	NodeLeaseDurationSeconds int32 `json:"nodeLeaseDurationSeconds,omitempty"`
 	// 未使用镜像至少要存活这么久才会被回收，防止刚拉取就被清理。
 	// imageMinimumGCAge 是未使用镜像被垃圾回收前的最短存活时间。
-	// garbage collected.
+	// 被垃圾回收前的最短存活时间
 	// 该字段值必须大于 0。
 	// 未设置或为 0 时默认为 2m。
 	// 默认值："2m"
@@ -405,7 +405,7 @@ type KubeletConfiguration struct {
 	// 百分比由该字段值除以 100 得出，因此必须在 0 到 100（含）之间。
 	// 因此必须在 0 到 100（含）之间。指定时必须大于
 	// 指定时必须大于 imageGCLowThresholdPercent。
-	// imageGCLowThresholdPercent.
+	// 必须大于 imageGCLowThresholdPercent
 	// 默认值：85
 	// +optional
 	ImageGCHighThresholdPercent *int32 `json:"imageGCHighThresholdPercent,omitempty"`
@@ -413,7 +413,7 @@ type KubeletConfiguration struct {
 	// imageGCLowThresholdPercent 是不触发镜像垃圾回收的磁盘使用率下限。
 	// 即回收到的最低磁盘使用率。百分比由字段值除以 100 得出，
 	// 因此必须在 0 到 100（含）之间；指定时必须小于
-	// imageGCHighThresholdPercent。
+	// 必须大于 imageGCHighThresholdPercent
 	// 默认值：80
 	// +optional
 	ImageGCLowThresholdPercent *int32 `json:"imageGCLowThresholdPercent,omitempty"`
@@ -444,13 +444,13 @@ type KubeletConfiguration struct {
 	// 按 QoS 分级建 cgroup 是 Node Allocatable 等能力的基础。
 	// cgroupsPerQOS 启用基于 QoS 的 CGroup 层级：为各 QoS 类建顶层 CGroup，
 	// 所有 Burstable 与 BestEffort Pod 放在各自的顶层 QoS CGroup 下。
-	// QoS CGroup.
+	// QoS CGroup 时生效
 	// 默认值：true
 	// +optional
 	CgroupsPerQOS *bool `json:"cgroupsPerQOS,omitempty"`
 	// 需与容器运行时使用的 driver 一致，否则会出现资源视图分裂。
 	// cgroupDriver 是 kubelet 操作主机 CGroup 的驱动（cgroupfs 或 systemd）。
-	// or systemd).
+	// 或 systemd）
 	// 默认值："cgroupfs"
 	// +optional
 	CgroupDriver string `json:"cgroupDriver,omitempty"`
@@ -488,15 +488,15 @@ type KubeletConfiguration struct {
 	MemoryManagerPolicy string `json:"memoryManagerPolicy,omitempty"`
 	// 策略越严格越能保证 NUMA 本地性，但也更容易拒绝 Pod 准入。
 	// topologyManagerPolicy 是拓扑管理器策略名。合法值包括：
-	// Valid values include:
+	// 合法值包括：
 	//
 	// - `restricted`：kubelet 只接收所请求资源 NUMA 对齐最优的 Pod；
-	//   requested resources;
+	//   CPU 与设备资源的 NUMA 对齐最优的 Pod
 	// - `best-effort`：kubelet 倾向接收 CPU 与设备资源 NUMA 对齐的 Pod；
-	//   resources;
+	//   CPU 与设备资源 NUMA 对齐的 Pod
 	// - `none`：kubelet 不感知 Pod CPU 与设备资源的 NUMA 对齐情况；
 	// - `single-numa-node`：kubelet 只接收 CPU 与设备资源位于单个 NUMA 节点上的 Pod。
-	//   of CPU and device resources.
+	//   CPU 与设备资源的 NUMA 对齐情况
 	//
 	// 默认值："none"
 	// +optional
@@ -521,7 +521,7 @@ type KubeletConfiguration struct {
 	// 为 Guaranteed 级别预留资源比例，需 QOSReserved 特性门控开启。
 	// qosReserved 是资源名到百分比的映射，指定为 guaranteed QoS 层级独占保留的资源最低比例。
 	// 为 guaranteed QoS 层级独占保留的资源最低比例。
-	// guaranteed QoS tier.
+	//   guaranteed QoS 层级保留的资源最低比例
 	// 当前仅支持 "memory"。
 	// 需要启用 QOSReserved 特性开关。
 	// 默认值：nil
@@ -580,7 +580,7 @@ type KubeletConfiguration struct {
 	RunOnce bool `json:"runOnce,omitempty"`
 	// 关闭后容器 CPU limit 将不再通过 CFS quota 强制执行。
 	// cpuCFSQuota 对指定了 CPU limit 的容器启用 CPU CFS 配额限制。
-	// specify CPU limits.
+	//   指定了 CPU limit 的容器
 	// 默认值：true
 	// +optional
 	CPUCFSQuota *bool `json:"cpuCFSQuota,omitempty"`
@@ -713,13 +713,13 @@ type KubeletConfiguration struct {
 	// 创建链作为提示，便于其他组件感知本节点的 iptables 配置。
 	// makeIPTablesUtilChains 为 true 时，kubelet 会在 iptables 中创建 KUBE-IPTABLES-HINT 链，
 	// 作为提示告知其它组件系统上的 iptables 配置。
-	// configuration of iptables on the system.
+	// 系统上的 iptables 配置
 	// 默认值：true
 	// +optional
 	MakeIPTablesUtilChains *bool `json:"makeIPTablesUtilChains,omitempty"`
 	// 已弃用：保留字段仅为兼容旧配置，不再产生任何效果。
 	// iptablesMasqueradeBit 曾用于控制 KUBE-MARK-MASQ 链的创建。
-	// chain.
+	// KUBE-MARK-MASQ 链
 	// Deprecated: no longer has any effect.
 	// 默认值：14
 	// +optional
@@ -749,13 +749,13 @@ type KubeletConfiguration struct {
 	MemorySwap MemorySwapConfiguration `json:"memorySwap,omitempty"`
 	// 控制单个日志文件的大小，超过即轮转。
 	// containerLogMaxSize 是容器日志文件轮转前的最大大小，如 "5Mi" 或 "256Ki"。
-	// file before it is rotated. For example: "5Mi" or "256Ki".
+	// 日志文件轮转前的最大大小，例如 "5Mi" 或 "256Ki"
 	// 默认值："10Mi"
 	// +optional
 	ContainerLogMaxSize string `json:"containerLogMaxSize,omitempty"`
 	// 限制轮转后保留的日志文件数量，避免磁盘被日志占满。
 	// containerLogMaxFiles 指定一个容器可存在的日志文件最大数量。
-	// be present for a container.
+	// 一个容器可存在的日志文件最大数量
 	// 默认值：5
 	// +optional
 	ContainerLogMaxFiles *int32 `json:"containerLogMaxFiles,omitempty"`
@@ -763,7 +763,7 @@ type KubeletConfiguration struct {
 	// 并发轮转可加快大量容器的日志处理；设为 1 退化为串行。
 	// ContainerLogMaxWorkers 指定执行日志轮转的最大并发 worker 数。
 	// 设为 1 可禁用并发日志轮转流程。
-	// concurrent log rotation workflows
+	// 并发日志轮转流程
 	// 默认值：1
 	// +optional
 	ContainerLogMaxWorkers *int32 `json:"containerLogMaxWorkers,omitempty"`
@@ -772,7 +772,7 @@ type KubeletConfiguration struct {
 	// ContainerLogMonitorInterval 指定监控容器日志以执行轮转的间隔。
 	// 默认为 10 * time.Second，可根据日志生成速率与所需轮转大小
 	// 自定义为更小的值。
-	// rotated against
+	// 按日志生成速率与所需轮转大小调整
 	// 默认值：10s
 	// +optional
 	ContainerLogMonitorInterval *metav1.Duration `json:"containerLogMonitorInterval,omitempty"`
@@ -810,14 +810,14 @@ type KubeletConfiguration struct {
 	// 静态 CPU 列表比按比例预留更确定，但不能与两个 reserved cgroup 选项同时使用。
 	// reservedSystemCPUs 指定为主机级系统线程与 Kubernetes 相关线程保留的 CPU 列表，
 	// 相比 systemReserved/kubeReserved 的"动态"列表，它提供"静态" CPU 列表。
-	// CPU list rather than the "dynamic" list by systemReserved and kubeReserved.
+	// "静态" CPU 列表，而非 systemReserved 与 kubeReserved 的"动态"列表
 	// 该选项不支持 systemReservedCgroup 或 kubeReservedCgroup。
 	ReservedSystemCPUs string `json:"reservedSystemCPUs,omitempty"`
 	// 只允许填写上一个 minor 版本，目的是给升级者一个观察指标下线的窗口。
 	// showHiddenMetricsForVersion 是想显示隐藏指标的历史版本。
 	// 只有上一个次版本有意义，其它值不允许。
 	// 格式为 `<major>.<minor>`，例如 `1.16`。
-	// The format is `<major>.<minor>`, e.g.: `1.16`.
+	// 格式为 `<major>.<minor>`，例如 `1.16`
 	// 使用此格式是为了让你有机会注意到下个版本隐藏了更多指标，
 	// 而不是在再下个版本永久删除时才措手不及。
 	// 默认值：""
@@ -828,7 +828,7 @@ type KubeletConfiguration struct {
 	// 用于对 OS 系统守护进程强制 `systemReserved` 资源预留。
 	// Refer to [Node Allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable)
 	// 详见 [Node Allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable)。
-	// Default: ""
+	// 默认值：""
 	// +optional
 	SystemReservedCgroup string `json:"systemReservedCgroup,omitempty"`
 	// 配合 enforceNodeAllocatable 中的 kube-reserved 选项使用，否则预留不会被执行。
@@ -836,7 +836,7 @@ type KubeletConfiguration struct {
 	// 用于对 Kubernetes 节点系统守护进程强制 `KubeReserved` 资源预留。
 	// Refer to [Node Allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable)
 	// 详见 [Node Allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable)。
-	// Default: ""
+	// 默认值：""
 	// +optional
 	KubeReservedCgroup string `json:"kubeReservedCgroup,omitempty"`
 	// 决定节点预留是否真正落到 cgroup 上；仅在 cgroupsPerQOS 开启时有效。
@@ -850,7 +850,7 @@ type KubeletConfiguration struct {
 	// 该字段仅在 `cgroupsPerQOS` 为 true 时支持。
 	// Refer to [Node Allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable)
 	// 详见 [Node Allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable)。
-	// Default: ["pods"]
+	// 默认值：["pods"]
 	// +optional
 	EnforceNodeAllocatable []string `json:"enforceNodeAllocatable,omitempty"`
 	// 默认禁止不安全 sysctl，白名单需逐项评估对节点隔离性的影响。
@@ -882,16 +882,16 @@ type KubeletConfiguration struct {
 	// 内核通知可减少轮询开销，但需要内核与 cgroup 版本支持。
 	// kernelMemcgNotification 若设置，指示 kubelet 用内核 memcg 通知来判断是否超过内存驱逐阈值，
 	// 而不是轮询。
-	// exceeded rather than polling.
+	// 是否超过阈值，而非轮询
 	// 默认值：false
 	// +optional
 	KernelMemcgNotification bool `json:"kernelMemcgNotification,omitempty"`
 	// 复用 component-base 的日志配置，保持各组件日志行为一致。
 	// logging 指定日志选项。
 	// 详见 [Logs Options](https://github.com/kubernetes/component-base/blob/master/logs/options.go)。
-	// for more information.
+	// 了解更多信息
 	// 默认值：
-	// Format: text
+	// 格式：text
 	// + optional
 	Logging logsapi.LoggingConfiguration `json:"logging,omitempty"`
 	// 通过 /logs 暴露节点日志，开启前应确认没有敏感信息泄漏风险。
@@ -903,7 +903,7 @@ type KubeletConfiguration struct {
 	// enableSystemLogQuery 在 /logs 端点启用节点日志查询功能。
 	// 还需同时启用 EnableSystemLogHandler 才能生效。
 	// 启用此功能有安全影响，建议仅在调试需要时启用，其余时间关闭。
-	// purposes and disabling otherwise.
+	// 排障目的使用，其余时间关闭
 	// 默认值：false
 	// +optional
 	EnableSystemLogQuery *bool `json:"enableSystemLogQuery,omitempty"`
@@ -920,7 +920,7 @@ type KubeletConfiguration struct {
 	// 例如 shutdownGracePeriod=30s、shutdownGracePeriodCriticalPods=10s 时，
 	// 节点关闭前 20 秒用于优雅终止普通 Pod，最后 10 秒用于终止关键 Pod。
 	// 最后 10 秒用于终止关键 Pod。
-	// critical pods.
+	// 关键 Pod 的宽限期
 	// 默认值："0s"
 	// +featureGate=GracefulNodeShutdown
 	// +optional
@@ -948,7 +948,7 @@ type KubeletConfiguration struct {
 	// kubelet 退出前等待的时间最多为节点上各优先级区间最大 shutdownGracePeriodSeconds 的值。
 	// 即节点上各优先级区间最大 shutdownGracePeriodSeconds 的值。
 	// 所有 Pod 退出或达到宽限期后，kubelet 释放关机抑制锁。
-	// the shutdown inhibit lock.
+	// 释放关机抑制锁
 	// 需要启用 GracefulNodeShutdown 特性开关。
 	// 若设置了 ShutdownGracePeriod 或 ShutdownGracePeriodCriticalPods，该配置必须为空。
 	// 默认值：nil
@@ -957,7 +957,7 @@ type KubeletConfiguration struct {
 	ShutdownGracePeriodByPodPriority []ShutdownGracePeriodByPodPriority `json:"shutdownGracePeriodByPodPriority,omitempty"`
 	// 需 KubeletCrashLoopBackOffMax 特性门控开启才生效。
 	// CrashLoopBackOff 包含修改容器重启行为的节点级参数配置。
-	// container restart behavior
+	// 容器重启行为的参数
 	// +featureGate=KubeletCrashLoopBackOffMax
 	// +optional
 	CrashLoopBackOff CrashLoopBackOffConfig `json:"crashLoopBackOff,omitempty"`
@@ -967,11 +967,11 @@ type KubeletConfiguration struct {
 	// 内存管理器不会把预留内存分配给容器工作负载。
 	// 例如 NUMA0 有 10Gi 内存，且预留 1Gi，
 	// 内存管理器会认为只有 9Gi 可分配。
-	// only 9Gi is available for allocation.
+	// 内存管理器认为只有 9Gi 可分配
 	// 可指定不同 NUMA 节点与内存类型。
 	// 该参数可完全省略，但应注意所有 NUMA 节点的预留内存总量
 	// 应等于 [node allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable) 指定的内存量。
-	// by the [node allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable).
+	// 由 [node allocatable](https://kubernetes.io/docs/tasks/administer-cluster/reserve-compute-resources/#node-allocatable).
 	// 若至少一个 node allocatable 参数非零，则必须至少指定一个 NUMA 节点。
 	// 则必须至少指定一个 NUMA 节点。
 	// 同时应避免：
@@ -1068,7 +1068,7 @@ type KubeletConfiguration struct {
 	// FailCgroupV1 阻止 kubelet 在使用 cgroup v1 的主机上启动。
 	// 默认设为 'true'，即除非显式禁用，
 	// kubelet 不会在 cgroup v1 主机上启动。
-	// option is explicitly disabled.
+	// 除非显式禁用该选项
 	// 默认值：true
 	// +optional
 	FailCgroupV1 *bool `json:"failCgroupV1,omitempty"`
@@ -1311,7 +1311,7 @@ type ImagePulledRecord struct {
 	ImageRef string `json:"imageRef"`
 
 	// CredentialMapping 把 `image` 映射到之前拉取它时使用的凭据集合。
-	// previously pulled with.
+	// 之前拉取该镜像时使用的凭据集合
 	// 这里的 `image` 是 Pod 容器 `image` 字段去掉 tag/digest 后的内容。
 	// 是 Pod 容器 `image` 字段去掉 tag/digest 后的内容。
 	//

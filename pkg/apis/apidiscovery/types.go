@@ -145,10 +145,9 @@ type APISubresourceDiscovery struct {
 	AcceptedTypes []v1.GroupVersionKind
 	// verbs 是支持的 API 操作类型列表（包括
 	// 但不限于 get、list、watch、create、update、patch、
-	// delete, deletecollection, and proxy). Subresources may define
-	// custom verbs outside the standard Kubernetes verb set. Clients
-	// should expect the behavior of standard verbs to align with
-	// Kubernetes interaction conventions.
+	// delete、deletecollection 和 proxy）。子资源可定义
+	// 标准 Kubernetes 动词集之外的自定义动词。客户端
+	// 应预期标准动词的行为符合 Kubernetes 的交互惯例。
 	// +listType=set
 	Verbs []string
 }

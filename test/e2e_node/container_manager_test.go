@@ -140,7 +140,6 @@ var _ = SIGDescribe("Container Manager Misc", framework.WithSerial(), func() {
 				ginkgo.It("pod infra containers oom-score-adj should be -998 and best effort container's should be 1000", func(ctx context.Context) {
 					// 给现有 pause 进程拍快照。它们在本测试前就已创建，
 					// 可能不是 infra 容器，应从测试中排除。
-					// containers. They should be excluded from the test.
 					existingPausePIDs, err := getPidsForProcess("pause", "")
 					framework.ExpectNoError(err, "failed to list all pause processes on the node")
 					existingPausePIDSet := sets.NewInt(existingPausePIDs...)

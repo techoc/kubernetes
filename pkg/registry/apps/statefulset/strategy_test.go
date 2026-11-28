@@ -81,7 +81,7 @@ func TestStatefulSetStrategy(t *testing.T) {
 		t.Errorf("unexpected error validating %v", errs)
 	}
 	newMinReadySeconds := int32(50)
-	// Just Spec.Replicas is allowed to change
+	// 这里仅 Spec.Replicas 允许变化
 	validPs := &apps.StatefulSet{
 		ObjectMeta: metav1.ObjectMeta{Name: ps.Name, Namespace: ps.Namespace, ResourceVersion: "1", Generation: 1},
 		Spec: apps.StatefulSetSpec{
@@ -95,7 +95,7 @@ func TestStatefulSetStrategy(t *testing.T) {
 	}
 	Strategy.PrepareForUpdate(ctx, validPs, ps)
 	t.Run("StatefulSet minReadySeconds field validations on creation and updation", func(t *testing.T) {
-		// Test creation
+		// 测试创建场景
 		ps := &apps.StatefulSet{
 			ObjectMeta: metav1.ObjectMeta{Name: "abc", Namespace: metav1.NamespaceDefault},
 			Spec: apps.StatefulSetSpec{
@@ -115,9 +115,9 @@ func TestStatefulSetStrategy(t *testing.T) {
 		if errs[0].Error() != expectedCreateErrorString {
 			t.Errorf("mismatched error string %v", errs[0].Error())
 		}
-		// Test updation
+		// 测试更新场景
 		newMinReadySeconds := int32(50)
-		// Just Spec.Replicas is allowed to change
+		// 这里仅 Spec.Replicas 允许变化
 		validPs := &apps.StatefulSet{
 			ObjectMeta: metav1.ObjectMeta{Name: ps.Name, Namespace: ps.Namespace, ResourceVersion: "1", Generation: 1},
 			Spec: apps.StatefulSetSpec{
@@ -147,7 +147,7 @@ func TestStatefulSetStrategy(t *testing.T) {
 	})
 
 	t.Run("StatefulSet revisionHistoryLimit field validations on creation and updation", func(t *testing.T) {
-		// Test creation
+		// 测试创建场景
 		oldSts := &apps.StatefulSet{
 			ObjectMeta: metav1.ObjectMeta{Name: "abc", Namespace: metav1.NamespaceDefault},
 			Spec: apps.StatefulSetSpec{
@@ -194,7 +194,7 @@ func TestStatefulSetStrategy(t *testing.T) {
 	}
 
 	t.Run("PersistentVolumeClaimRetentionPolicy should be updated", func(t *testing.T) {
-		// Test creation
+		// 测试创建场景
 		ps := &apps.StatefulSet{
 			ObjectMeta: metav1.ObjectMeta{Name: "abc", Namespace: metav1.NamespaceDefault},
 			Spec: apps.StatefulSetSpec{
@@ -233,7 +233,7 @@ func TestStatefulSetStrategy(t *testing.T) {
 		}
 	})
 	t.Run("PersistentVolumeClaimRetentionPolicy should not be updated", func(t *testing.T) {
-		// Test creation
+		// 测试创建场景
 		ps := &apps.StatefulSet{
 			ObjectMeta: metav1.ObjectMeta{Name: "abc", Namespace: metav1.NamespaceDefault},
 			Spec: apps.StatefulSetSpec{
@@ -428,7 +428,7 @@ func TestDropStatefulSetDisabledFields(t *testing.T) {
 
 			dropStatefulSetDisabledFields(tc.ss, tc.oldSS)
 
-			// old obj should never be changed
+			// 旧对象不应被修改
 			if diff := cmp.Diff(tc.oldSS, old); diff != "" {
 				t.Fatalf("%v: old statefulSet changed: %v", tc.name, diff)
 			}

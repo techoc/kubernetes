@@ -2402,14 +2402,14 @@ func TestValidateJobUpdate(t *testing.T) {
 				},
 			},
 			update: func(job *batch.Job) {
-				// Update container resources
+				// 修改容器资源
 				job.Spec.Template.Spec.Containers[0].Resources = api.ResourceRequirements{
 					Requests: api.ResourceList{
 						api.ResourceCPU:    resource.MustParse("200m"),
 						api.ResourceMemory: resource.MustParse("256Mi"),
 					},
 				}
-				// Also update another field (should cause validation failure)
+				// 同时改动其他字段，应当校验失败
 				job.Spec.Template.Spec.Containers[0].Image = "nginx:latest"
 			},
 			opts: JobValidationOptions{
@@ -2431,7 +2431,7 @@ func TestValidateJobUpdate(t *testing.T) {
 				},
 			},
 			update: func(job *batch.Job) {
-				// Update only a non-resource field
+				// 只改动非资源字段
 				job.Spec.Template.Spec.Containers[0].Image = "nginx:latest"
 			},
 			opts: JobValidationOptions{
@@ -2452,7 +2452,7 @@ func TestValidateJobUpdate(t *testing.T) {
 				},
 			},
 			update: func(job *batch.Job) {
-				// Add a new container (changes container count)
+				// 新增容器，容器数量随之改变
 				job.Spec.Template.Spec.Containers = append(job.Spec.Template.Spec.Containers, podtest.MakeContainer("sidecar"))
 			},
 			opts: JobValidationOptions{
@@ -2473,7 +2473,7 @@ func TestValidateJobUpdate(t *testing.T) {
 				},
 			},
 			update: func(job *batch.Job) {
-				// Add an init container (changes init container count)
+				// 新增 init 容器，init 容器数量随之改变
 				job.Spec.Template.Spec.InitContainers = []api.Container{
 					podtest.MakeContainer("init-container"),
 				}
@@ -2513,7 +2513,7 @@ func TestValidateJobUpdate(t *testing.T) {
 				},
 			},
 			update: func(job *batch.Job) {
-				// Reorder init container (changes init container count)
+				// 交换 init 容器顺序，验证重排会被拒绝
 				job.Spec.Template.Spec.InitContainers[0] = podtest.MakeContainer("init-container-2", podtest.SetContainerResources(api.ResourceRequirements{
 					Requests: api.ResourceList{
 						api.ResourceCPU:    resource.MustParse("100m"),
@@ -2562,7 +2562,7 @@ func TestValidateJobUpdate(t *testing.T) {
 				},
 			},
 			update: func(job *batch.Job) {
-				// Reorder init container (changes init container count)
+				// 交换 init 容器顺序，验证重排会被拒绝
 				job.Spec.Template.Spec.Containers[0] = podtest.MakeContainer("container-2", podtest.SetContainerResources(api.ResourceRequirements{
 					Requests: api.ResourceList{
 						api.ResourceCPU:    resource.MustParse("100m"),
@@ -2584,9 +2584,8 @@ func TestValidateJobUpdate(t *testing.T) {
 				Field: "spec.template.spec",
 			},
 		},
-		// spec.scheduling structural immutability is handled by DV. The hand-written
-		// update path enforces the basic<->gang policy variant immutability that DV
-		// cannot express, plus gang.minCount<=parallelism.
+		// spec.scheduling 的结构不可变性由 DV 负责；手写更新路径补充 DV 无法表达的
+		// basic<->gang 策略变体不可变约束，以及 gang.minCount<=parallelism。
 		"unchanged scheduling is valid": {
 			old: batch.Job{
 				ObjectMeta: metav1.ObjectMeta{Name: "abc", Namespace: metav1.NamespaceDefault},

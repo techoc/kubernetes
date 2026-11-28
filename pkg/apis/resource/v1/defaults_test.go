@@ -97,9 +97,9 @@ func TestSetDefaultAllocationModeWithSubRequests(t *testing.T) {
 	defaultMode := v1.DeviceAllocationModeExactCount
 	defaultCount := int64(1)
 	output := roundTrip(t, runtime.Object(claim)).(*v1.ResourceClaim)
-	// the exactly field is not set.
+	// exactly 字段不应被填充
 	assert.Nil(t, output.Spec.Devices.Requests[0].Exactly)
-	// fields on the subRequests should be defaulted.
+	// subRequests 上的字段应被填充默认值
 	assert.Equal(t, defaultMode, output.Spec.Devices.Requests[0].FirstAvailable[0].AllocationMode)
 	assert.Equal(t, defaultCount, output.Spec.Devices.Requests[0].FirstAvailable[0].Count)
 	assert.Equal(t, defaultMode, output.Spec.Devices.Requests[0].FirstAvailable[1].AllocationMode)

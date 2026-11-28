@@ -40,8 +40,8 @@ func addDefaultingFuncs(scheme *runtime.Scheme) error {
 // SetDefaults_ResourceList 将资源值向上取整到毫（milli）级精度，以保持 API 兼容性。
 func SetDefaults_ResourceList(obj *v1.ResourceList) {
 	for key, val := range *obj {
-		// TODO(#18538): We round up resource values to milli scale to maintain API compatibility.
-		// In the future, we should instead reject values that need rounding.
+		// TODO(#18538): 为保持 API 兼容，这里将资源值向上取整到毫级精度；
+		// 未来应改为直接拒绝需要取整的值。
 		const milliScale = -3
 		val.RoundUp(milliScale)
 
@@ -55,7 +55,7 @@ func SetDefaults_ReplicationController(obj *v1.ReplicationController) {
 	if obj.Spec.Template != nil {
 		labels = obj.Spec.Template.Labels
 	}
-	// TODO: support templates defined elsewhere when we support them in the API
+	// TODO: API 支持外部定义的模板后，这里也需要支持
 	if labels != nil {
 		if len(obj.Spec.Selector) == 0 {
 			obj.Spec.Selector = labels
@@ -237,7 +237,7 @@ func SetDefaults_Pod(obj *v1.Pod) {
 
 // SetDefaults_PodStatus 保持单值 PodIP 与列表 PodIPs 同步；两者都存在且不一致时以 PodIP 为准。
 func SetDefaults_PodStatus(obj *v1.PodStatus) {
-	// Keep the singular PodIP and the PodIPs list in sync.
+	// 单个 PodIP 与 PodIPs 列表必须保持一致
 	hasIP := len(obj.PodIP) > 0
 	hasIPs := len(obj.PodIPs) > 0
 	switch {

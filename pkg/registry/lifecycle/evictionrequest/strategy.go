@@ -32,7 +32,7 @@ import (
 	"k8s.io/kubernetes/pkg/apis/lifecycle/validation"
 )
 
-// evictionRequestStrategy is the default logic that applies when creating and updating EvictionRequest objects.
+// evictionRequestStrategy 承载创建和更新 EvictionRequest 对象时使用的默认逻辑。
 type evictionRequestStrategy struct {
 	rest.DeclarativeValidation
 	names.NameGenerator

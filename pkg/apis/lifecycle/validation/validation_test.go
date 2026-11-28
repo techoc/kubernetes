@@ -121,17 +121,17 @@ func TestValidateEvictionRequestStatusUpdate(t *testing.T) {
 		oldInput *lifecycle.EvictionRequestStatus
 	}{
 		// 条件列表。
-		// this is different from Eviction
+		// 与 Eviction 的对应规则不同
 		"Evicted condition can be reverted to false": {
 			oldInput: mkValidEvictionRequestStatus(addERCondition(clock, lifecycle.EvictionConditionTargetEvicted, true)),
 			input:    mkValidEvictionRequestStatus(addERCondition(clock, lifecycle.EvictionConditionTargetEvicted, false)),
 		},
-		// this is different from Eviction
+		// 与 Eviction 的对应规则不同
 		"Failed condition can be reverted to false": {
 			oldInput: mkValidEvictionRequestStatus(addERCondition(clock, lifecycle.EvictionConditionFailed, true)),
 			input:    mkValidEvictionRequestStatus(addERCondition(clock, lifecycle.EvictionConditionFailed, false)),
 		},
-		// observedGeneration
+		// observedGeneration 字段
 		"set initial generation": {
 			oldInput: &lifecycle.EvictionRequestStatus{},
 			input:    mkValidEvictionRequestStatus(),
@@ -381,7 +381,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 			oldInput: mkValidEvictionStatus(0, setObservedGeneration(nil), addCondition(clock, "NewCondition", true), addCondition(clock, lifecycle.EvictionConditionFailed, true)),
 			input:    mkValidEvictionStatus(0, setObservedGeneration(nil), addCondition(clock, "NewCondition", false), addCondition(clock, lifecycle.EvictionConditionFailed, true)),
 		},
-		// observedGeneration
+		// observedGeneration 字段
 		"set initial generation": {
 			oldInput: &lifecycle.EvictionStatus{},
 			input:    mkValidEvictionStatus(0),
@@ -390,7 +390,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 			oldInput: mkValidEvictionStatus(0),
 			input:    mkValidEvictionStatus(0, setObservedGeneration(new(int64(5)))),
 		},
-		// requesters
+		// requesters 字段
 		"initialize requester with eviction intent": {
 			oldInput: mkValidEvictionStatus(0, clearRequesters()),
 			input:    mkValidEvictionStatus(0, addRequesters(lifecycle.RequesterIntentEviction, "foo.example.com/baz")),
@@ -415,7 +415,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 			oldInput: mkValidEvictionStatus(0),
 			input:    mkValidEvictionStatus(0, clearRequesters(), addRequesters(lifecycle.RequesterIntentWithdrawn, "foo.example.com/bar")),
 		},
-		// first sync
+		// 首次同步
 		"responders initialization": {
 			oldInput: mkValidEvictionStatus(0),
 			input:    mkValidEvictionStatus(3),
@@ -438,7 +438,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				addCondition(clock, lifecycle.EvictionConditionTargetEvicted, true),
 			),
 		},
-		// Full Eviction progression/lifecycle
+		// Eviction 的完整推进流程
 		"mark active and started": {
 			oldInput: mkValidEvictionStatus(0),
 			input: mkValidEvictionStatus(2,
@@ -601,7 +601,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				setRespondersFullStatus(clockAfter(time.Minute), clockAfter(2*time.Minute), 0, 4),
 				setRespondersFullStatus(clockAfter(3*time.Minute), clockAfter(4*time.Minute), 4, 10)),
 		},
-		// allowed update after the heartbeat deadline
+		// 超过心跳截止时间后仍允许的更新
 		"processedResponders can be updated when the deadline (start time fallback) is reached": {
 			oldInput: mkValidEvictionStatus(1,
 				setStateFor(lifecycle.ResponderStateActive, 0),
@@ -620,7 +620,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				setRespondersStartTime(clockBefore(time.Hour), 0, 1),
 				setRespondersHeartBeatTime(clockBefore(20*time.Minute), 0, 1)),
 		},
-		// startTime
+		// startTime 字段
 		"startTime can be set to the present time with an allowed skew - slower clock": {
 			oldInput: mkValidEvictionStatus(2),
 			input: mkValidEvictionStatus(2,
@@ -633,7 +633,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				setStateFor(lifecycle.ResponderStateActive, 0),
 				setRespondersStartTime(clockAfter(27*time.Second), 0, 1)),
 		},
-		// heartbeatTime
+		// heartbeatTime 字段
 		"heartbeatTime can be set to the present time with an allowed skew - slower clock": {
 			oldInput: mkValidEvictionStatus(2,
 				setStateFor(lifecycle.ResponderStateActive, 0),
@@ -664,7 +664,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				setRespondersStartTime(clockBefore(20*time.Minute), 0, 1),
 				setRespondersHeartBeatTime(clock, 0, 1)),
 		},
-		// expectedCompletionTime
+		// expectedCompletionTime 字段
 		"expectedCompletionTime can be set to the present time with an allowed skew - slower clock": {
 			oldInput: mkValidEvictionStatus(2,
 				setStateFor(lifecycle.ResponderStateActive, 0),
@@ -683,7 +683,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				setRespondersStartTime(clockBefore(time.Minute), 0, 1),
 				setRespondersExpectedCompletionTime(clockAfter(time.Hour*24*365*10-time.Minute), 0, 1)),
 		},
-		// completionTime
+		// completionTime 字段
 		"completionTime can be set to the present time with an allowed skew - faster clock": {
 			oldInput: mkValidEvictionStatus(2,
 				setStateFor(lifecycle.ResponderStateActive, 0),
@@ -693,7 +693,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				setRespondersStartTime(clock, 0, 1),
 				setRespondersCompletionTime(clockAfter(27*time.Second), 0, 1)),
 		},
-		// processedResponders + conditions
+		// processedResponders 与 conditions 字段
 		"processedResponders must allow active responder transition even with an exceeded deadline (start time fallback) - Failed": {
 			oldInput: mkValidEvictionStatus(1,
 				setStateFor(lifecycle.ResponderStateActive, 0),
@@ -752,7 +752,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				setRespondersCompletionTime(clock2, 1, 2),
 			),
 		},
-		// empty syncs
+		// 空同步
 		"empty sync during heartbeat wait": {
 			oldInput: mkValidEvictionStatus(2,
 				setStateFor(lifecycle.ResponderStateActive, 0),
@@ -804,7 +804,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 			),
 			explicitEmptyUpdate: true,
 		},
-		// k8s responders with assigned priorities
+		// k8s 响应者使用固定优先级
 		"imperative-eviction.k8s.io/evictor k8s responder cannot have other priority than the assigned one": {
 			oldInput: mkValidEvictionStatus(0),
 			input:    mkValidEvictionStatus(0, addTargetAndStatusResponders(string(lifecycle.EvictionResponderImperativeEviction)), setPriorityFor(100, 0), setStateFor(lifecycle.ResponderStateActive, 0), setRespondersStartTime(clock, 0, 1)),
@@ -815,7 +815,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 			if !tc.explicitEmptyUpdate && validate.SemanticDeepEqual(tc.oldInput, tc.input) {
 				t.Errorf("Expected oldInput and input to differ")
 			}
-			// Ensure that the validation doesn't depend on the order of list elements.
+			// 校验结果不应依赖列表元素顺序
 			shuffleTargetResponders()(tc.oldInput)
 			shuffleResponders()(tc.oldInput)
 			shuffleRequesters()(tc.oldInput)
@@ -913,8 +913,8 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "conditions"), "", "Failed condition status cannot be reverted"),
 			},
 		},
-		// requesters
-		// targetResponders and responders
+		// requesters 字段
+		// targetResponders 与 responders 字段
 		"cannot change keys in targetResponders - remove": {
 			oldInput: mkValidEvictionStatus(5),
 			input:    mkValidEvictionStatus(4),
@@ -929,7 +929,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "targetResponders"), "", "must preserve the same length and the same keys"),
 			},
 		},
-		// targetResponders
+		// targetResponders 字段
 		"cannot change keys in targetResponders - change": {
 			oldInput: mkValidEvictionStatus(4),
 			input:    mkValidEvictionStatus(3, addTargetResponders("foo/bar"), addStatusResponders(responderName(3))),
@@ -946,7 +946,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "responders"), "", "must be the same length as status.targetResponders and contain the same keys"),
 			},
 		},
-		// priority
+		// priority 字段
 		"non k8s responder cannot have priority below 1000: 0": {
 			oldInput: mkValidEvictionStatus(0),
 			input:    mkValidEvictionStatus(1, setPriorityFor(0, 0)),
@@ -968,7 +968,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "targetResponders").Index(0).Child("priority"), "", "core k8s responder is expected to have priority: 100"),
 			},
 		},
-		// targetResponder state transitions
+		// targetResponder 状态转换
 		"first targetResponder should become active first ": {
 			oldInput: mkValidEvictionStatus(0,
 				addTargetAndStatusResponders(responderName(0), responderName(1), responderName(2)),
@@ -1385,7 +1385,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "targetResponders").Index(0).Child("state"), "", "cannot become Completed because the responder didn't report status.responders.completionTime"),
 			},
 		},
-		// responders
+		// responders 字段
 		"responders must be initialized at the same time as targetResponders": {
 			oldInput: mkValidEvictionStatus(0),
 			input:    mkValidEvictionStatusWithStatuses(0, 3),
@@ -1417,7 +1417,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "responders").Index(1), "", validation.FieldImmutableErrorMsg).WithOrigin("immutable"),
 			},
 		},
-		// status responder name
+		// status 响应者名称
 		"invalid status responders names - short circuited by targetResponders key order": {
 			oldInput: mkValidEvictionStatus(0),
 			input: mkValidEvictionStatusWithStatuses(1, 0,
@@ -1427,7 +1427,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "responders"), "", "must contain the same keys as status.targetResponders"),
 			},
 		},
-		// startTime
+		// startTime 字段
 		"startTime is required for an active responder": {
 			oldInput: mkValidEvictionStatus(2,
 				setRespondersFullStatus(clock, clock2, 0, 1)),
@@ -1461,7 +1461,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "responders").Index(1).Child("startTime"), "", "must be set to the present time"),
 			},
 		},
-		// heartbeatTime
+		// heartbeatTime 字段
 		"cannot remove heartbeatTime when previously set": {
 			oldInput: mkValidEvictionStatus(2,
 				setStateFor(lifecycle.ResponderStateActive, 0),
@@ -1523,7 +1523,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "responders").Index(0).Child("heartbeatTime"), "", "must be set to the present time"),
 			},
 		},
-		// expectedCompletionTime
+		// expectedCompletionTime 字段
 		"expectedCompletionTime cannot be set before startTime is set": {
 			oldInput: mkValidEvictionStatus(0),
 			input: mkValidEvictionStatus(0,
@@ -1571,7 +1571,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "responders").Index(0).Child("expectedCompletionTime"), "", "must complete within 10 years"),
 			},
 		},
-		// completionTime
+		// completionTime 字段
 		"completionTime cannot be set before startTime is set": {
 			oldInput: mkValidEvictionStatus(0),
 			input: mkValidEvictionStatus(0,
@@ -1619,7 +1619,7 @@ func TestValidateEvictionStatusUpdate(t *testing.T) {
 				field.Invalid(field.NewPath("status", "responders").Index(0).Child("completionTime"), "", "must be set to the present time"),
 			},
 		},
-		// message
+		// message 字段
 	}
 
 	for name, tc := range failureCases {

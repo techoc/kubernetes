@@ -97,13 +97,13 @@ func TestCreate(t *testing.T) {
 	ps := validNewStatefulSet()
 	ps.ObjectMeta = metav1.ObjectMeta{}
 	test.TestCreate(
-		// valid
+		// 合法
 		ps,
-		// TODO: Add an invalid case when we have validation.
+		// TODO: 加入校验逻辑后补充非法用例
 	)
 }
 
-// TODO: Test updates to spec when we allow them.
+// TODO: 允许更新 spec 后补充相应测试
 
 // TestStatusUpdate 验证 StatefulSet Status 子资源不能修改 Spec。
 func TestStatusUpdate(t *testing.T) {
@@ -175,21 +175,21 @@ func TestWatch(t *testing.T) {
 	test := genericregistrytest.New(t, storage.StatefulSet.Store)
 	test.TestWatch(
 		validNewStatefulSet(),
-		// matching labels
+		// 标签匹配
 		[]labels.Set{
 			{"a": "b"},
 		},
-		// not matching labels
+		// 标签不匹配
 		[]labels.Set{
 			{"a": "c"},
 			{"foo": "bar"},
 		},
 
-		// matching fields
+		// 字段匹配
 		[]fields.Set{
 			{"metadata.name": "foo"},
 		},
-		// not matching fields
+		// 字段不匹配
 		[]fields.Set{
 			{"metadata.name": "bar"},
 		},
@@ -305,7 +305,7 @@ func TestScaleUpdate(t *testing.T) {
 	}
 }
 
-// TODO: Test generation number.
+// TODO: 补充 generation 数字变化的测试
 
 func TestScalePatchErrors(t *testing.T) {
 	storage, server := newStorage(t)
@@ -390,7 +390,7 @@ func TestScalePatchConflicts(t *testing.T) {
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
-		// continuously submits a patch that updates a label and verifies the label update was effective
+		// 持续提交更新标签的 patch，并验证标签确实被更新
 		labelName := "timestamp"
 		for i := 0; ; i++ {
 			select {
@@ -412,7 +412,7 @@ func TestScalePatchConflicts(t *testing.T) {
 		}
 	}()
 
-	// continuously submits a scale patch of replicas for a monotonically increasing replica value
+	// 持续提交扩缩容 patch，副本数单调递增
 	applyReplicaPatch := func(replicas int) rest.TransformFunc {
 		return func(_ context.Context, _, currentObject runtime.Object) (objToUpdate runtime.Object, patchErr error) {
 			currentObject.(*autoscaling.Scale).Spec.Replicas = int32(replicas)

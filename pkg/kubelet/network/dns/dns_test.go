@@ -725,7 +725,7 @@ func dnsConfigsAreEqual(resConfig, expectedConfig *runtimeapi.DNSConfig) bool {
 			return false
 		}
 	}
-	// Options order may be changed after conversion.
+	// 转换可能改变 Options 的顺序，因此按集合比较
 	return sets.New[string](resConfig.Options...).Equal(sets.New[string](expectedConfig.Options...))
 }
 

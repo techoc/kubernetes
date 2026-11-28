@@ -629,22 +629,22 @@ func TestV1beta1WebhookCache(t *testing.T) {
 		{name: "401 doesnt retry", attr: aliceAttr, allow: false, statusCode: 401, expectedErr: true, expectedAuthorized: false, expectedCalls: 1},
 		// 成功响应会被缓存
 		{name: "alice successful request", attr: aliceAttr, allow: true, statusCode: 200, expectedErr: false, expectedAuthorized: true, expectedCalls: 1},
-		// later requests within the cache window don't hit the backend
+		// 缓存有效期内的后续请求不会打到后端
 		{name: "alice cached request", attr: aliceAttr, allow: false, statusCode: 500, expectedErr: false, expectedAuthorized: true, expectedCalls: 0},
 
-		// a request with different attributes doesn't hit the cache
+		// 属性不同的请求不会命中缓存
 		{name: "bob failed request", attr: bobAttr, allow: false, statusCode: 500, expectedErr: true, expectedAuthorized: false, expectedCalls: 5},
-		// successful response for other attributes is cached
+		// 其他属性的成功响应也会被缓存
 		{name: "bob unauthorized request", attr: bobAttr, allow: false, statusCode: 200, expectedErr: false, expectedAuthorized: false, expectedCalls: 1},
-		// later requests within the cache window don't hit the backend
+		// 缓存有效期内的后续请求不会打到后端
 		{name: "bob unauthorized cached request", attr: bobAttr, allow: false, statusCode: 500, expectedErr: false, expectedAuthorized: false, expectedCalls: 0},
-		// ridiculous unauthorized requests are not cached.
+		// 异常属性对应的拒绝响应不缓存。
 		{name: "ridiculous unauthorized request", attr: bobRidiculousAttr, allow: false, statusCode: 200, expectedErr: false, expectedAuthorized: false, expectedCalls: 1},
-		// later ridiculous requests within the cache window still hit the backend
+		// 缓存有效期内，异常属性的后续请求仍会打到后端
 		{name: "ridiculous unauthorized request again", attr: bobRidiculousAttr, allow: false, statusCode: 200, expectedErr: false, expectedAuthorized: false, expectedCalls: 1},
-		// ridiculous authorized requests are not cached.
+		// 异常属性对应的允许响应不缓存。
 		{name: "ridiculous authorized request", attr: aliceRidiculousAttr, allow: true, statusCode: 200, expectedErr: false, expectedAuthorized: true, expectedCalls: 1},
-		// later ridiculous requests within the cache window still hit the backend
+		// 缓存有效期内，异常属性的后续请求仍会打到后端
 		{name: "ridiculous authorized request again", attr: aliceRidiculousAttr, allow: true, statusCode: 200, expectedErr: false, expectedAuthorized: true, expectedCalls: 1},
 	}
 

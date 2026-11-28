@@ -33,8 +33,8 @@ func Resource(resource string) schema.GroupResource {
 }
 
 var (
-	// localSchemeBuilder extends the SchemeBuilder instance with the external types. In this package,
-	// defaulting and conversion init funcs are registered as well.
+	// localSchemeBuilder 通过外部类型扩展 SchemeBuilder 实例；
+	// 本包还会在其中注册默认值与转换的初始化函数。
 	localSchemeBuilder = &authorizationv1.SchemeBuilder
 	// AddToScheme 是把本 API 组与版本注册到 scheme 的全局函数。
 	AddToScheme = localSchemeBuilder.AddToScheme

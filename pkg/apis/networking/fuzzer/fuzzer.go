@@ -60,7 +60,6 @@ var Funcs = func(codecs runtimeserializer.CodecFactory) []interface{} {
 		func(p *networking.ServiceBackendPort, c randfill.Continue) {
 			c.FillNoCustom(p)
 			// Name 与 Number 互斥且必须至少设置一个，因此随机保留一个字段、清空另一个。
-			// clear one of the fields
 			if c.Bool() {
 				p.Name = ""
 				if p.Number == 0 {
@@ -76,7 +75,6 @@ var Funcs = func(codecs runtimeserializer.CodecFactory) []interface{} {
 		func(p *networking.IngressClass, c randfill.Continue) {
 			c.FillNoCustom(p) // 填充除本函数外的其它字段，避免递归调用自身
 			// 当 Parameters 存在时 Scope 是必填字段，缺省为默认值 Cluster 以保证对象合法。
-			// default Parameters to Cluster
 			if p.Spec.Parameters == nil || p.Spec.Parameters.Scope == nil {
 				p.Spec.Parameters = &networking.IngressClassParametersReference{
 					Scope: ptr.To(networking.IngressClassParametersReferenceScopeCluster),
@@ -86,7 +84,6 @@ var Funcs = func(codecs runtimeserializer.CodecFactory) []interface{} {
 		func(obj *networking.IPAddress, c randfill.Continue) {
 			c.FillNoCustom(obj) // 填充除本函数外的其它字段，避免递归调用自身
 			// IPAddress 的 name 必须是合法 IP 字符串，随机字节序列无法保证，这里按 4/16 字节生成。
-			// length in bytes of the IP Family: IPv4: 4 bytes IPv6: 16 bytes
 			boolean := []bool{false, true}
 			is6 := boolean[c.Rand.Intn(2)]
 			ip := generateRandomIP(is6, c)
@@ -126,7 +123,6 @@ func generateRandomIP(is6 bool, c randfill.Continue) string {
 		return ip.String()
 	}
 	// 长度只有 4 或 16 字节，AddrFromSlice 理论上必然成功；失败说明输入假设被破坏，直接失败比返回非法值更好。
-	// this should not happen
 	panic(fmt.Sprintf("invalid IP %v", bytes))
 }
 
@@ -135,7 +131,7 @@ func generateRandomCIDR(is6 bool, c randfill.Continue) string {
 	ip, err := netip.ParseAddr(generateRandomIP(is6, c))
 	if err != nil {
 		// generateRandomIP 对非法结果会直接 panic，因此这里走到 panic 只可能是上游行为异常。
-		// generateRandomIP already panics if returns a not valid ip
+
 		panic(err)
 	}
 

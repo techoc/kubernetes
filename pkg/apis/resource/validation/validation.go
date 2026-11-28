@@ -709,7 +709,7 @@ func ValidateDeviceClassUpdate(class, oldClass *resource.DeviceClass) field.Erro
 	validateClassName := func(fldPath *field.Path, name string) field.ErrorList {
 		return validate.LongName(context.Background(), operation.Operation{}, fldPath, &name, nil).MarkCoveredByDeclarative()
 	}
-	// TODO(lalitc375): Remove this if decided in https://github.com/kubernetes/kubernetes/issues/134444.
+	// TODO(lalitc375): 若 https://github.com/kubernetes/kubernetes/issues/134444 中确定方案，则移除此处逻辑。
 	allErrs := corevalidation.ValidateObjectMetaWithOpts(&class.ObjectMeta, false, validateClassName, field.NewPath("metadata"))
 	allErrs = append(allErrs, corevalidation.ValidateObjectMetaUpdate(&class.ObjectMeta, &oldClass.ObjectMeta, field.NewPath("metadata"))...)
 	allErrs = append(allErrs, validateDeviceClassSpec(&class.Spec, &oldClass.Spec, field.NewPath("spec"))...)
@@ -1623,17 +1623,15 @@ func validateQualifiedName(name resource.QualifiedName, fldPath *field.Path) fie
 		} else {
 			allErrs = append(allErrs, validateCIdentifier(parts[1], fldPath)...)
 		}
-		// TODO: This validation is incomplete. It should reject qualified names
-		// that contain more than one slash. Currently, names like "a/b/c" are not
-		// handled and are implicitly accepted.
+		// TODO: 当前校验不完整，应拒绝包含多个斜杠的限定名；像 "a/b/c" 这样的
+		// 名字未被处理，会被隐式接受。
 		//
-		// This needs to be fixed in two places:
-		// 1. Here in this function.
-		// 2. In the corresponding declarative validation utility `resourcesQualifiedName`
-		//    in `staging/src/k8s.io/apimachinery/pkg/api/validate/strfmt.go`.
+		// 需要同时修改两处：
+		// 1. 本函数。
+		// 2. `staging/src/k8s.io/apimachinery/pkg/api/validate/strfmt.go` 中
+		//    对应的声明式校验工具 `resourcesQualifiedName`。
 		//
-		// The fix should be introduced carefully, possibly using ratcheting to avoid
-		// breaking existing, non-compliant objects.
+		// 修复需谨慎推进，可考虑采用棘轮机制，避免破坏已有的不合规对象。
 	}
 
 	return allErrs

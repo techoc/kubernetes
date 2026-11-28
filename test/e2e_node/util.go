@@ -308,7 +308,7 @@ func getCRIClient(ctx context.Context) (internalapi.RuntimeService, internalapi.
 	}
 	imageManagerEndpoint := runtimeEndpoint
 	if framework.TestContext.ImageServiceEndpoint != "" {
-		//ImageServiceEndpoint is the same as ContainerRuntimeEndpoint if not
+		// 未显式指定时 ImageServiceEndpoint 与 ContainerRuntimeEndpoint 相同
 		// 显式指定
 		imageManagerEndpoint = framework.TestContext.ImageServiceEndpoint
 	}

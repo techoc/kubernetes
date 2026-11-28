@@ -75,23 +75,23 @@ type CycleState interface {
 	// 该函数主要供调度框架运行时使用，插件通常无需调用。
 	SetSkipPreBindPlugins(plugins sets.Set[string])
 	// GetParallelPreBindPlugins 返回可与其它插件并行执行的插件；
-	// in the PreBind extension point.
+	// 即 PreBind 扩展点中可并行执行的插件
 	// 该函数主要供调度框架运行时使用，插件通常无需调用。
 	GetParallelPreBindPlugins() sets.Set[string]
 	// GetParallelPreBindPlugins 返回可与其它插件并行执行的插件；
-	// in the PreBind extension point.
+	// 即 PreBind 扩展点中可并行执行的插件
 	// 该函数主要供调度框架运行时使用，插件通常无需调用。
 	SetParallelPreBindPlugins(plugins sets.Set[string])
 	// ShouldSkipAllPostFilterPlugins 判断 PostFilter 扩展点是否应跳过全部插件。
 	// 该函数主要供调度框架运行时使用，插件通常无需调用。
 	ShouldSkipAllPostFilterPlugins() bool
 
-	// Read retrieves data with the given "key" from CycleState. If the key is not
-	// present, ErrNotFound is returned.
+	// Read 从 CycleState 中读取给定 "key" 的数据；key 不存在时
+	// 返回 ErrNotFound
 	//
 	// 并发约定见 CycleState。
 	Read(key StateKey) (StateData, error)
-	// Write stores the given "val" in CycleState with the given "key".
+	// Write 将给定 "val" 以 "key" 存入 CycleState
 	//
 	// 并发约定见 CycleState。
 	Write(key StateKey, val StateData)
@@ -128,18 +128,18 @@ type CycleState interface {
 // 并发读写并不是常态。它单独存在而非复用 CycleState，是为了让数据的生命周期
 // 精确对齐「同一个 placement 的所有 Pod」——跨 placement 自动隔离，省去插件自己带 placement 前缀。
 // PlacementCycleState 同样不做数据保护。
-// trusted.
+// 由框架保证受信任
 type PlacementCycleState interface {
 	// ShouldRecordPluginMetrics 判断是否应记录 PluginExecutionDuration 指标；
-	// should be recorded.
+	// 即允许框架记录该指标时才返回 true
 	// 该函数主要供调度框架运行时使用，插件通常无需调用。
 	ShouldRecordPluginMetrics() bool
-	// Read retrieves data with the given "key" from PlacementCycleState. If the key is not
-	// present, ErrNotFound is returned.
+	// Read 从 PlacementCycleState 中读取给定 "key" 的数据；key 不存在时
+	// 返回 ErrNotFound
 	//
 	// 并发约定见 PlacementCycleState。
 	Read(key StateKey) (StateData, error)
-	// Write stores the given "val" in PlacementCycleState with the given "key".
+	// Write 将给定 "val" 以 "key" 存入 PlacementCycleState
 	//
 	// 并发约定见 PlacementCycleState。
 	Write(key StateKey, val StateData)
@@ -159,18 +159,18 @@ type PlacementCycleState interface {
 // 它比 PlacementCycleState 再高一层的意义在于让组级插件共享一份跨 placement 的结论，
 // 而不用塞进每个 Pod 各自的 CycleState 重复计算。
 // PodGroupCycleState 不做数据保护。
-// trusted.
+// 由框架保证受信任
 type PodGroupCycleState interface {
 	// ShouldRecordPluginMetrics 判断是否应记录 PluginExecutionDuration 指标；
-	// should be recorded.
+	// 即允许框架记录该指标时才返回 true
 	// 该函数主要供调度框架运行时使用，插件通常无需调用。
 	ShouldRecordPluginMetrics() bool
-	// Read retrieves data with the given "key" from PodGroupCycleState. If the key is not
-	// present, ErrNotFound is returned.
+	// Read 从 PodGroupCycleState 中读取给定 "key" 的数据；key 不存在时
+	// 返回 ErrNotFound
 	//
 	// 并发约定见 PodGroupCycleState。
 	Read(key StateKey) (StateData, error)
-	// Write stores the given "val" in PodGroupCycleState with the given "key".
+	// Write 将给定 "val" 以 "key" 存入 PodGroupCycleState
 	//
 	// 并发约定见 PodGroupCycleState。
 	Write(key StateKey, val StateData)
@@ -180,7 +180,7 @@ type PodGroupCycleState interface {
 	Delete(key StateKey)
 
 	// GetParentPlacementCycleState 返回父级组合 PodGroup 的 PlacementCycleState。
-	// If there is no parent, returns nil.
+	// 没有父组时返回 nil
 	//
 	// 复合 pod group 的组可能是嵌套的，子组做决策时需要借用父 placement 的上下文；
 	// 没有父组就返回 nil，调用方应当先判空再用。

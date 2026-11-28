@@ -70,7 +70,7 @@ func assertMemoryIdentical(t *testing.T, path string, a, b reflect.Value) {
 		}
 	case reflect.Bool, reflect.Int, reflect.Int32, reflect.Int64, reflect.Uint, reflect.Uint32, reflect.Uint64,
 		reflect.Float32, reflect.Float64, reflect.String:
-		// Assume scalars are copied by value
+		// 标量按值复制，无需检查引用是否共享
 	default:
 		t.Errorf("%s: unexpected kind: %v", path, a.Kind())
 	}

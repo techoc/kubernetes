@@ -614,7 +614,6 @@ var _ = common.SIGDescribe("Netpol", func() {
 		// （测试标题特意不含 "named port" 字符串，以免
 		// 被跳过此类测试的插件意外跳过）。如果测试失败，说明存在
 		// 安全漏洞，因为你放行了本应被阻断的流量。
-		// because you are allowing traffic that is supposed to be blocked.
 		f.It("should not allow all ports if it cannot limit to the requested port", feature.NetworkPolicy, func(ctx context.Context) {
 			protocols := []v1.Protocol{protocolTCP}
 			ports := []int32{80}
