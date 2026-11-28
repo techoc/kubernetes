@@ -1023,7 +1023,7 @@ func TestEncode(t *testing.T) {
 		// 若最浅层（即按常规 Go 规则会被选中的层）存在多个同名字段，则适用以下额外规则：
 
 		// 1) 这些字段中若有带 JSON tag 的，则只考虑带 tag 的字段，
-		//    even if there are multiple untagged fields that would otherwise conflict.
+		//    即使存在多个按常规规则会冲突的无 tag 字段，也只考虑带 tag 的字段。
 		{
 			name: "only tagged field is considered if any are tagged",
 			in: &testEncodableTagMatchesUntaggedName{
