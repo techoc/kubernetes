@@ -1,0 +1,51 @@
+digraph ArchitectureRiskMap {
+  graph [rankdir=TB, labelloc=t, label="Architecture risk and evolution map\nRed = evidenced risk; yellow diamond = governance risk; green dashed = proposed target-state control", fontname="Helvetica", fontsize=16, nodesep=0.35, ranksep=0.55];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#71717a", fillcolor="#fafafa"];
+  edge [fontname="Helvetica", fontsize=9, color="#71717a"];
+
+  api_server [label="kube-apiserver", fillcolor="#dbeafe"];
+  etcd [shape=cylinder, label="etcd", fillcolor="#ede9fe"];
+  controllers [label="controllers + scheduler", fillcolor="#ffedd5"];
+  kubelet [label="kubelet + kube-proxy", fillcolor="#dcfce7"];
+  release [label="translation release branch", fillcolor="#fef9c3"];
+
+  r1 [shape=diamond, label="R1 API Server central dependency\nconfidence: high\nimpact: high", fillcolor="#fee2e2", color="#dc2626"];
+  r2 [shape=diamond, label="R2 etcd capacity / compaction / quota\nconfidence: high mechanism, unknown likelihood", fillcolor="#fee2e2", color="#dc2626"];
+  r3 [shape=diamond, label="R3 version-skew policy compliance\nconfidence: high policy, runtime unknown", fillcolor="#fee2e2", color="#dc2626"];
+  r4 [shape=diamond, label="R4 large comment diff merge conflicts\nconfidence: high", fillcolor="#fef9c3", color="#ca8a04"];
+  r5 [shape=diamond, label="R5 no production runtime evidence\nconfidence: high gap", fillcolor="#fee2e2", color="#dc2626"];
+
+  t1 [label="T1 API/etcd SLOs + watch-latency alerts", style="rounded,filled,dashed", fillcolor="#dcfce7", color="#16a34a"];
+  t2 [label="T2 version-skew CI matrix", style="rounded,filled,dashed", fillcolor="#dcfce7", color="#16a34a"];
+  t3 [label="T3 small translation batches + upstream sync", style="rounded,filled,dashed", fillcolor="#dcfce7", color="#16a34a"];
+  t4 [label="T4 import-boundary fitness checks", style="rounded,filled,dashed", fillcolor="#dcfce7", color="#16a34a"];
+  t5 [label="T5 runtime inventory + failure exercise", style="rounded,filled,dashed", fillcolor="#dcfce7", color="#16a34a"];
+
+  r1 -> api_server [label="affects", color="#dc2626"];
+  api_server -> controllers [label="LIST/WATCH + writes", color="#16a34a"];
+  api_server -> kubelet [label="LIST/WATCH + writes", color="#16a34a"];
+  r2 -> etcd [label="affects", color="#dc2626"];
+  etcd -> api_server [label="storage dependency", color="#16a34a"];
+  r3 -> api_server [label="compatibility boundary", color="#dc2626"];
+  r3 -> controllers [label="compatibility boundary", color="#dc2626"];
+  r3 -> kubelet [label="compatibility boundary", color="#dc2626"];
+  r4 -> release [label="affects", color="#ca8a04"];
+  r5 -> api_server [label="evidence gap", style=dashed, color="#a1a1aa"];
+  r5 -> kubelet [label="evidence gap", style=dashed, color="#a1a1aa"];
+
+  t1 -> r1 [label="mitigates", style=dashed, color="#16a34a"];
+  t1 -> r2 [label="mitigates", style=dashed, color="#16a34a"];
+  t2 -> r3 [label="mitigates", style=dashed, color="#16a34a"];
+  t3 -> r4 [label="mitigates", style=dashed, color="#16a34a"];
+  t4 -> r1 [label="limits coupling", style=dashed, color="#16a34a"];
+  t5 -> r5 [label="closes gap", style=dashed, color="#16a34a"];
+}
+
+// Evidence:
+// staging/src/k8s.io/apiserver/pkg/server/options/etcd.go:178,203
+// pkg/controlplane/apiserver/config.go:199-208
+// cmd/kube-controller-manager/app/controllermanager.go:273-282
+// cmd/kube-scheduler/app/server.go:289-328
+// pkg/kubelet/config/apiserver.go:37
+// .github/SECURITY.md:6
+// git diff --stat origin/release-1.37-zh...HEAD (5 commits, 42 files, comments/docs only)

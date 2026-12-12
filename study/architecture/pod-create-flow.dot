@@ -1,0 +1,65 @@
+digraph PodCreateFlow {
+  graph [rankdir=TB, labelloc=t, label="Pod create request: synchronous persistence, asynchronous reconciliation\nBlue = synchronous request path; green dashed = asynchronous watch/control path; grey dotted = unknown runtime evidence", fontname="Helvetica", fontsize=16, nodesep=0.3, ranksep=0.45];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#71717a", fillcolor="#fafafa"];
+  edge [fontname="Helvetica", fontsize=9, color="#2563eb"];
+
+  subgraph cluster_sync {
+    label="Synchronous create path";
+    style="rounded";
+    color="#93c5fd";
+    kubectl_create [label="kubectl create\nbuild POST", fillcolor="#dbeafe"];
+    restmapper [label="discovery / RESTMapper\nresolve GVK -> GVR", fillcolor="#dbeafe"];
+    http_request [label="client-go HTTP\nPOST Pod", fillcolor="#dbeafe"];
+    authentication [label="authentication filter", fillcolor="#dbeafe"];
+    authorization [label="authorization filter", fillcolor="#dbeafe"];
+    mutating_admission [label="mutating admission", fillcolor="#dbeafe"];
+    validation [label="validation + validating admission", fillcolor="#dbeafe"];
+    pod_registry [label="Pod REST storage", fillcolor="#dbeafe"];
+    generic_store [label="generic registry Store\nBeforeCreate", fillcolor="#dbeafe"];
+    etcd_txn [shape=cylinder, label="etcd transaction\npersist object", fillcolor="#ede9fe"];
+    response [label="HTTP response\ncreate committed", fillcolor="#dbeafe"];
+  }
+
+  subgraph cluster_async {
+    label="Asynchronous reconciliation after commit";
+    style="rounded";
+    color="#86efac";
+    apiserver_watch [label="API Server WATCH\nresource change", fillcolor="#dcfce7"];
+    controller_queue [label="ReplicaSet controller\nwork queue", fillcolor="#dcfce7"];
+    controller_write [label="Controller writes\nReplicaSet/Pod desired state", fillcolor="#dcfce7"];
+    scheduler_queue [label="Scheduler queue\nunscheduled Pod", fillcolor="#dcfce7"];
+    scheduler_bind [label="Scheduler binds Pod\nwrites spec.nodeName", fillcolor="#dcfce7"];
+    kubelet_watch [label="kubelet LIST/WATCH\nPod assigned to node", fillcolor="#dcfce7"];
+    pod_worker [label="kubelet pod worker\nupdate channel", fillcolor="#dcfce7"];
+    cri_runtime [shape=cylinder, label="CRI runtime\nRunPodSandbox / StartContainer", fillcolor="#ede9fe"];
+  }
+
+  unknown_runtime [label="Unknown: actual trace, enabled admission plugins,\netcd revision, watch latency, deployed topology", style="rounded,filled,dashed", fillcolor="#f4f4f5", color="#a1a1aa"];
+
+  kubectl_create -> restmapper -> http_request -> authentication -> authorization -> mutating_admission -> validation -> pod_registry -> generic_store -> etcd_txn -> response;
+
+  etcd_txn -> apiserver_watch [label="async: change event via WATCH", style=dashed, color="#16a34a"];
+  apiserver_watch -> controller_queue [label="async: informer event", style=dashed, color="#16a34a"];
+  controller_queue -> controller_write [label="async: reconcile", style=dashed, color="#16a34a"];
+  controller_write -> apiserver_watch [label="async: API write becomes new event", style=dashed, color="#16a34a"];
+  apiserver_watch -> scheduler_queue [label="async: informer event", style=dashed, color="#16a34a"];
+  scheduler_queue -> scheduler_bind [label="async: bind", style=dashed, color="#16a34a"];
+  scheduler_bind -> kubelet_watch [label="async: bound Pod event", style=dashed, color="#16a34a"];
+  kubelet_watch -> pod_worker [label="async: enqueue update", style=dashed, color="#16a34a"];
+  pod_worker -> cri_runtime [label="runtime: CRI gRPC", color="#16a34a", penwidth=2];
+
+  response -> unknown_runtime [style=dotted, color="#a1a1aa", label="not observed"];
+  apiserver_watch -> unknown_runtime [style=dotted, color="#a1a1aa"];
+}
+
+// Evidence:
+// staging/src/k8s.io/kubectl/pkg/cmd/create/create.go:337
+// staging/src/k8s.io/client-go/gentype/type.go:222; staging/src/k8s.io/client-go/rest/request.go:1091
+// staging/src/k8s.io/apiserver/pkg/endpoints/filters/authentication.go:71
+// staging/src/k8s.io/apiserver/pkg/endpoints/filters/authorization.go:76
+// staging/src/k8s.io/apiserver/pkg/endpoints/handlers/create.go:200-232
+// pkg/registry/core/pod/storage/storage.go:75
+// staging/src/k8s.io/apiserver/pkg/registry/generic/registry/store.go:561-585
+// staging/src/k8s.io/apiserver/pkg/storage/etcd3/store.go:347
+// pkg/controller/replicaset/replica_set.go:478
+// pkg/kubelet/config/apiserver.go:37; pkg/kubelet/pod_workers.go:922; pkg/kubelet/kubelet.go:2193

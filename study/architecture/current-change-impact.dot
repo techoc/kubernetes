@@ -1,0 +1,66 @@
+digraph CurrentChangeImpact {
+  graph [rankdir=TB, labelloc=t, label="Current working-tree impact\nOrange = actual change; grey dashed = unchanged reference graph; red = documentation defect", fontname="Helvetica", fontsize=16, nodesep=0.35, ranksep=0.5];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#71717a", fillcolor="#fafafa"];
+  edge [fontname="Helvetica", fontsize=9, color="#71717a"];
+
+  subgraph cluster_worktree {
+    label="Working tree: 2 files";
+    style="rounded";
+    color="#fdba74";
+    change_restmapper [shape=note, label="restmapper.go:134\ncomment text only", fillcolor="#ffedd5", color="#ea580c"];
+    change_study_doc [shape=note, label="study/09-repository-directory-map.md\n+47 documentation lines", fillcolor="#ffedd5", color="#ea580c"];
+    godoc [label="UnsafeGuessKindToResource GoDoc", fillcolor="#fff7ed"];
+    doc_claim [label="Study note: current workspace claim", fillcolor="#fff7ed"];
+    doc_issue [label="Stale 'only one change' claim\n+ blank line at EOF", fillcolor="#fee2e2", color="#dc2626"];
+  }
+
+  subgraph cluster_reference_graph {
+    label="Unchanged symbol reference graph (no behavior change)";
+    style="rounded,dashed";
+    color="#d4d4d8";
+    unsafe_guess [label="UnsafeGuessKindToResource\nimplementation unchanged", fillcolor="#f4f4f5"];
+    discovery [label="client-go/restmapper\ndiscovery mapper", fillcolor="#f4f4f5"];
+    cli_runtime [label="cli-runtime config flags", fillcolor="#f4f4f5"];
+    kubectl [label="kubectl", fillcolor="#f4f4f5"];
+    apiserver_options [label="apiserver admission options", fillcolor="#f4f4f5"];
+    controller_cloud [label="controller-manager / cloud-provider", fillcolor="#f4f4f5"];
+  }
+
+  subgraph cluster_validation {
+    label="Validation";
+    style="rounded";
+    color="#86efac";
+    meta_tests [label="go test apimachinery/pkg/api/meta\nPASS", fillcolor="#dcfce7"];
+    restmapper_tests [label="go test client-go/restmapper\nPASS", fillcolor="#dcfce7"];
+    diff_check [label="git diff --check\nFAIL: study doc EOF blank line", fillcolor="#fee2e2", color="#dc2626"];
+  }
+
+  branch_delta [label="HEAD vs origin/release-1.37-zh\n5 commits, 42 files, comments/docs only", fillcolor="#f4f4f5"];
+  merge_surface [label="Future upstream merge conflict surface", shape=diamond, fillcolor="#fef9c3", color="#ca8a04"];
+
+  change_restmapper -> godoc [label="changes: comment only", color="#ea580c", penwidth=2];
+  godoc -> unsafe_guess [label="documents", style=dotted];
+  change_restmapper -> unsafe_guess [label="same file; code unchanged", style=dashed];
+  unsafe_guess -> discovery [label="reference graph only", style=dashed];
+  discovery -> cli_runtime [label="reference graph only", style=dashed];
+  cli_runtime -> kubectl [label="reference graph only", style=dashed];
+  unsafe_guess -> apiserver_options [label="reference graph only", style=dashed];
+  unsafe_guess -> controller_cloud [label="reference graph only", style=dashed];
+
+  change_study_doc -> doc_claim [label="adds", color="#ea580c", penwidth=2];
+  doc_claim -> doc_issue [label="contains", color="#dc2626"];
+  change_restmapper -> meta_tests [label="targeted validation", style=dashed, color="#16a34a"];
+  change_restmapper -> restmapper_tests [label="downstream validation", style=dashed, color="#16a34a"];
+  change_study_doc -> diff_check [label="whitespace validation", style=dashed, color="#dc2626"];
+
+  branch_delta -> merge_surface [label="increases", style=dashed, color="#ca8a04"];
+}
+
+// Evidence:
+// staging/src/k8s.io/apimachinery/pkg/api/meta/restmapper.go:58,89,134-136
+// staging/src/k8s.io/apimachinery/pkg/api/meta/interfaces.go:122
+// staging/src/k8s.io/client-go/restmapper/discovery.go:131,148,152,226
+// staging/src/k8s.io/cli-runtime/pkg/genericclioptions/config_flags.go:374
+// staging/src/k8s.io/apiserver/pkg/server/options/admission.go:168
+// study/09-repository-directory-map.md:260-305
+// Validation command: GOFLAGS=-mod=vendor go test k8s.io/apimachinery/pkg/api/meta k8s.io/client-go/restmapper

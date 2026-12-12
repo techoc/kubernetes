@@ -1,0 +1,72 @@
+digraph DeploymentTopology {
+  graph [rankdir=TB, labelloc=t, label="Kubernetes desired deployment and release topology\nSolid = repository-evidenced desired state; dashed = optional/example or runtime unknown", fontname="Helvetica", fontsize=16, nodesep=0.35, ranksep=0.55];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#71717a", fillcolor="#fafafa"];
+  edge [fontname="Helvetica", fontsize=9, color="#2563eb"];
+
+  subgraph cluster_control_plane {
+    label="Control-plane node (kubeadm desired state)";
+    style="rounded";
+    color="#93c5fd";
+    api_server [label="kube-apiserver\nstatic Pod", fillcolor="#dbeafe"];
+    controller_manager [label="kube-controller-manager\nstatic Pod", fillcolor="#dbeafe"];
+    scheduler [label="kube-scheduler\nstatic Pod", fillcolor="#dbeafe"];
+    etcd [shape=cylinder, label="local etcd\nstatic Pod", fillcolor="#ede9fe"];
+  }
+
+  subgraph cluster_worker {
+    label="Worker node";
+    style="rounded";
+    color="#86efac";
+    kubelet [label="kubelet\nnode agent", fillcolor="#dcfce7"];
+    kube_proxy [label="kube-proxy\nexpected addon; manifest unknown", style="rounded,filled,dashed", fillcolor="#f4f4f5"];
+    runtime [shape=cylinder, label="CRI runtime\nconcrete implementation unknown", style=filled, fillcolor="#ede9fe"];
+  }
+
+  subgraph cluster_addons {
+    label="Cluster addons (deployment-dependent)";
+    style="rounded,dashed";
+    color="#fde047";
+    coredns [label="CoreDNS\nDeployment in kube-system", fillcolor="#fef9c3"];
+    cni_example [label="Example CNI addon: Calico\nDaemonSet install-cni", style="rounded,filled,dashed", fillcolor="#fef9c3"];
+  }
+
+  subgraph cluster_ci {
+    label="Repository-evidenced build/release path";
+    style="rounded";
+    color="#c4b5fd";
+    source [label="source tree", fillcolor="#ede9fe"];
+    server_binary [label="server binary", fillcolor="#ede9fe"];
+    server_image [label="server image", fillcolor="#ede9fe"];
+    registry [shape=cylinder, label="image registry", fillcolor="#ede9fe"];
+    pause_cloudbuild [label="pause Cloud Build", fillcolor="#ede9fe"];
+    pause_push [label="make all-push\nmulti-arch image + manifest", fillcolor="#ede9fe"];
+  }
+
+  unknown_runtime [label="Unknown runtime: provider, region, node count,\nHA layout, actual replicas, network plugin, registry", style="rounded,filled,dashed", fillcolor="#f4f4f5", color="#a1a1aa"];
+
+  api_server -> etcd [label="gRPC: API object storage", color="#16a34a", penwidth=2];
+  controller_manager -> api_server [label="HTTPS: LIST/WATCH + writes", dir=both, color="#16a34a"];
+  scheduler -> api_server [label="HTTPS: LIST/WATCH + bind", dir=both, color="#16a34a"];
+  kubelet -> api_server [label="HTTPS: Pod/status watch", dir=both, color="#16a34a"];
+  kube_proxy -> api_server [label="HTTPS: Service/EndpointSlice watch", dir=both, color="#16a34a", style=dashed];
+  kubelet -> runtime [label="CRI gRPC", color="#16a34a", penwidth=2];
+  kubelet -> cni_example [label="CNI installation/runtime integration", style=dashed, color="#ca8a04"];
+  coredns -> api_server [label="Service/DNS API access", style=dashed, color="#ca8a04"];
+
+  source -> server_binary -> server_image -> registry [label="build/publish"];
+  pause_cloudbuild -> pause_push [label="make all-push"];
+  pause_push -> registry [label="push image + manifest"];
+
+  api_server -> unknown_runtime [style=dotted, color="#a1a1aa"];
+  kubelet -> unknown_runtime [style=dotted, color="#a1a1aa"];
+  cni_example -> unknown_runtime [style=dotted, color="#a1a1aa"];
+}
+
+// Evidence:
+// cmd/kubeadm/app/phases/controlplane/manifests.go:46
+// cmd/kubeadm/app/phases/etcd/local.go:190
+// cmd/kubeadm/app/apis/kubeadm/types.go:111,120,213,328
+// cluster/addons/dns/coredns/coredns.yaml.base:86,190
+// cluster/addons/calico-policy-controller/calico-node-daemonset.yaml:29
+// build/release-images.sh:39
+// build/pause/cloudbuild.yaml:7; build/pause/Makefile:81

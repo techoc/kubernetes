@@ -131,7 +131,7 @@ var unpluralizedSuffixes = []string{
 	"endpoints",
 }
 
-// 中文补充：仅按 Kind 小写加复数字尾，不能处理不规则复数或与 Kind 不一致的资源名；
+// UnsafeGuessKindToResource 中文补充：仅按 Kind 小写加复数字尾，不能处理不规则复数或与 Kind 不一致的资源名；
 // 有精确资源名的场景应改用 AddSpecific。
 func UnsafeGuessKindToResource(kind schema.GroupVersionKind) ( /*plural*/ schema.GroupVersionResource /*singular*/, schema.GroupVersionResource) {
 	kindName := kind.Kind

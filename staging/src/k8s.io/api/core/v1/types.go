@@ -1412,7 +1412,7 @@ type FlexVolumeSource struct {
 	Options map[string]string `json:"options,omitempty" protobuf:"bytes,5,rep,name=options"`
 }
 
-// 表示 AWS 中的永久磁盘资源。
+// AWSElasticBlockStoreVolumeSource 表示 AWS 中的永久磁盘资源。
 //
 // AWS EBS 磁盘必须先存在，才能挂载到容器。该磁盘还必须与 kubelet 位于同一 AWS 可用区。
 // AWS EBS 磁盘只能以读写方式挂载一次。
@@ -1440,7 +1440,7 @@ type AWSElasticBlockStoreVolumeSource struct {
 	ReadOnly bool `json:"readOnly,omitempty" protobuf:"varint,4,opt,name=readOnly"`
 }
 
-// 表示用 Git 仓库内容填充的卷。
+// GitRepoVolumeSource 表示用 Git 仓库内容填充的卷。
 // Git 仓库卷不支持所有权管理。
 // Git 仓库卷支持 SELinux 重新标记。
 //

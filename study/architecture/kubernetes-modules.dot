@@ -1,0 +1,110 @@
+digraph KubernetesModules {
+  graph [rankdir=TB, labelloc=t, label="Kubernetes repository module boundaries\nSolid blue = compile-time dependency; green = runtime protocol; grey dashed = tooling/validation", fontname="Helvetica", fontsize=16, nodesep=0.35, ranksep=0.55];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#71717a", fillcolor="#fafafa"];
+  edge [fontname="Helvetica", fontsize=9, color="#2563eb"];
+
+  subgraph cluster_cmd {
+    label="cmd/ — process entry points";
+    style="rounded";
+    color="#93c5fd";
+    cmd_kubectl [label="kubectl", fillcolor="#dbeafe"];
+    cmd_apiserver [label="kube-apiserver", fillcolor="#dbeafe"];
+    cmd_controller_manager [label="kube-controller-manager", fillcolor="#dbeafe"];
+    cmd_scheduler [label="kube-scheduler", fillcolor="#dbeafe"];
+    cmd_kubelet [label="kubelet", fillcolor="#dbeafe"];
+    cmd_kube_proxy [label="kube-proxy", fillcolor="#dbeafe"];
+  }
+
+  subgraph cluster_pkg {
+    label="pkg/ — main-repository implementation";
+    style="rounded";
+    color="#fdba74";
+    pkg_controlplane [label="controlplane / kubeapiserver", fillcolor="#ffedd5"];
+    pkg_registry [label="registry / REST storage", fillcolor="#ffedd5"];
+    pkg_controller [label="controller / reconcile loops", fillcolor="#ffedd5"];
+    pkg_scheduler [label="scheduler / framework", fillcolor="#ffedd5"];
+    pkg_kubelet [label="kubelet / pod workers", fillcolor="#ffedd5"];
+    pkg_proxy [label="proxy / Service rules", fillcolor="#ffedd5"];
+    pkg_volume [label="volume / CSI integration", fillcolor="#ffedd5"];
+  }
+
+  subgraph cluster_staging {
+    label="staging/src/k8s.io — authoritative publishable modules";
+    style="rounded";
+    color="#86efac";
+    staging_apiserver [label="apiserver", fillcolor="#dcfce7"];
+    staging_apimachinery [label="api + apimachinery", fillcolor="#dcfce7"];
+    staging_client_go [label="client-go", fillcolor="#dcfce7"];
+    staging_cli_runtime [label="cli-runtime + kubectl", fillcolor="#dcfce7"];
+    staging_component_base [label="component-base", fillcolor="#dcfce7"];
+    staging_cri [label="cri-api + cri-client", fillcolor="#dcfce7"];
+    staging_extensions [label="apiextensions-apiserver + kube-aggregator", fillcolor="#dcfce7"];
+  }
+
+  subgraph cluster_plugins {
+    label="plugin boundaries";
+    style="rounded";
+    color="#fde047";
+    plugin_admission [label="plugin/pkg/admission", fillcolor="#fef9c3"];
+    plugin_auth [label="plugin/pkg/auth", fillcolor="#fef9c3"];
+    scheduler_plugins [label="pkg/scheduler/framework/plugins", fillcolor="#fef9c3"];
+  }
+
+  subgraph cluster_tooling {
+    label="repository tooling";
+    style="rounded";
+    color="#d4d4d8";
+    build_test [label="build/ + hack/ + test/", style="rounded,filled,dashed", fillcolor="#f4f4f5"];
+  }
+
+  subgraph cluster_external {
+    label="external runtime systems";
+    style="rounded";
+    color="#c4b5fd";
+    etcd [shape=cylinder, label="etcd", fillcolor="#ede9fe"];
+    runtime [shape=cylinder, label="CRI runtime", fillcolor="#ede9fe"];
+    csi [shape=cylinder, label="CSI driver", fillcolor="#ede9fe"];
+  }
+
+  cmd_kubectl -> staging_cli_runtime [label="compile-time: imports"];
+  staging_cli_runtime -> staging_client_go [label="compile-time: imports"];
+  staging_client_go -> staging_apimachinery [label="compile-time: imports"];
+
+  cmd_apiserver -> pkg_controlplane [label="compile-time: imports"];
+  pkg_controlplane -> staging_apiserver [label="compile-time: imports"];
+  pkg_controlplane -> staging_extensions [label="compile-time: delegates"];
+  pkg_controlplane -> staging_component_base [label="compile-time: imports"];
+  pkg_registry -> staging_apiserver [label="compile-time: storage framework"];
+  staging_apiserver -> staging_apimachinery [label="compile-time: imports"];
+
+  cmd_controller_manager -> pkg_controller [label="compile-time: imports"];
+  pkg_controller -> staging_client_go [label="compile-time: informers/clients"];
+  cmd_scheduler -> pkg_scheduler [label="compile-time: imports"];
+  pkg_scheduler -> staging_client_go [label="compile-time: informers/clients"];
+  scheduler_plugins -> pkg_scheduler [label="compile-time: framework plugins"];
+
+  cmd_kubelet -> pkg_kubelet [label="compile-time: imports"];
+  pkg_kubelet -> staging_client_go [label="compile-time: API client"];
+  pkg_kubelet -> staging_cri [label="compile-time: CRI contract"];
+  pkg_kubelet -> pkg_volume [label="compile-time: volume managers"];
+  cmd_kube_proxy -> pkg_proxy [label="compile-time: imports"];
+  pkg_proxy -> staging_client_go [label="compile-time: informers/clients"];
+
+  plugin_admission -> staging_apiserver [label="compile-time: admission interface"];
+  plugin_auth -> staging_apiserver [label="compile-time: authenticator/authorizer"];
+  build_test -> pkg_controlplane [label="tooling: verify", style=dashed, color="#71717a"];
+  build_test -> staging_apimachinery [label="tooling: verify/generate", style=dashed, color="#71717a"];
+
+  pkg_registry -> etcd [label="runtime: storage gRPC", color="#16a34a", penwidth=2];
+  pkg_kubelet -> runtime [label="runtime: CRI gRPC", color="#16a34a", penwidth=2];
+  pkg_volume -> csi [label="runtime: CSI gRPC", color="#16a34a", penwidth=2];
+}
+
+// Evidence:
+// cmd/kube-apiserver/app/server.go:29-62,181-202
+// cmd/kube-controller-manager/app/controllermanager.go:33-90,255-295
+// cmd/kube-scheduler/app/server.go:31-79,289-356
+// cmd/kubelet/app/server.go:56-127; pkg/kubelet/kubelet.go:396-423
+// cmd/kube-proxy/app/server.go:48-81,197-296,533-651
+// pkg/controlplane/apiserver/config.go:199-208
+// staging/README.md:3-5,42-50; go.work:7-42; go.mod:228-262

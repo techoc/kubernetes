@@ -46,7 +46,7 @@ type TypedInterface[T comparable] interface {
 // 由于调用方（Typed）已持有自己的锁，这里无需再做同步；
 // 自定义实现只需保证 FIFO 语义与 Len/Pop 的一致性。
 type Queue[T comparable] interface {
-	// 已有条目再次 Add 时可调用 Touch 钩子，供实现按需调整该条目的优先级。
+	// Touch 已有条目再次 Add 时可调用 Touch 钩子，供实现按需调整该条目的优先级。
 	Touch(item T)
 	// Push 添加新条目。
 	Push(item T)

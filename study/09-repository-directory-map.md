@@ -256,3 +256,61 @@ pkg/controller                  pkg/scheduler
 - 不编辑生成文件、`go.mod`、`go.work`。
 - 不清理或覆盖现有工作区修改。
 - 当前仓库已有大量未提交修改；任何后续代码改动前必须先看 `git status --short` 和目标文件 diff。
+
+## 9. 2026-11-28 本次学习核验记录
+
+本次通过本机仓库再次核验，路径仍为：
+
+`/Users/kannakamui/dev/projects/GolandProjects/kubernetes`
+
+### 9.1 README 与贡献指南结论
+
+- `README.md`：Kubernetes 是跨多主机管理容器化应用的系统，提供部署、维护和扩缩容机制；项目由 CNCF 托管。
+- README 明确指出：不支持把 `k8s.io/kubernetes` 或 `k8s.io/kubernetes/...` 当作普通 Go 库依赖；需要复用的组件应查看
+  staging 发布的独立模块。
+- `CONTRIBUTING.md` 很短，主要指向 Kubernetes Community 的 Contributor Guide，并要求贡献前签署 CLA。
+- 本仓库同时存在 `README.zh.md` 与 `CONTRIBUTING.zh.md`，可作为中文对照阅读，但以英文原文和当前代码为准。
+
+### 9.2 目录结构实际核验
+
+本次确认根目录包括：
+
+`api/`、`build/`、`cluster/`、`cmd/`、`docs/`、`hack/`、`pkg/`、`plugin/`、`staging/`、`test/`、`third_party/`、`vendor/`，以及
+`study/`、`k8s-study/` 两个学习资料目录。
+
+- `cmd/`：既有正式组件入口（如
+  kube-apiserver、kube-controller-manager、kube-scheduler、kubelet、kube-proxy、kubectl、kubeadm），也有生成器和仓库检查工具。组件入口文件不一定叫
+  `main.go`，例如 Scheduler 入口文件是 `cmd/kube-scheduler/scheduler.go`。
+- `pkg/`：确认包含 `controlplane`、`controller`、`registry`、`scheduler`、`kubelet`、`proxy`、`volume` 等主仓库内部实现。
+- `staging/src/k8s.io/`：本机当前有
+  api、apimachinery、apiserver、client-go、component-base、controller-manager、cri-api、cri-client、kube-scheduler、kubectl、kubelet、sample-controller
+  等多个模块。
+- `plugin/pkg/`：本机实际包含 `admission` 和 `auth` 两大类插件实现，例如 AlwaysPullImages、NodeRestriction、PodSecurity、RBAC
+  Authorizer 等。
+- `pkg/scheduler/framework/plugins/`：另有 Scheduler Framework 内置插件，例如
+  NodeAffinity、TaintToleration、NodeResources、DefaultBinder 等。它与顶层 `plugin/pkg/` 不是同一套插件目录。
+
+### 9.3 staging 的关键证据
+
+`staging/README.md` 明确说明：staging 是拆分到独立仓库的模块的暂存区，目录中的代码是 authoritative（权威源码副本）；这些内容会定期发布到对应的顶层
+`k8s.io/*` 仓库。
+
+本机 `go.work` 的 `use` 列表直接纳入 `./staging/src/k8s.io/*` 下的模块。这让主仓库开发时可以在同一个 Go workspace 中联调本地
+staging 模块。
+
+因此：修改 client-go，应改 `staging/src/k8s.io/client-go/`；不要改 `vendor/</...>` 中的副本，也不要手动编辑生成的 `go.work`。
+
+### 9.4 当前工作区保护
+
+本次检查时 `git status --short` 只有一项已有修改：
+
+`M staging/src/k8s.io/apimachinery/pkg/api/meta/restmapper.go`
+
+这是既有工作区修改，本课没有触碰它，也没有执行格式化、生成、构建、提交或推送操作。后续如需涉及该文件，必须先检查其 diff
+并保留现有改动。
+
+### 9.5 本课一句话总结
+
+`cmd` 负责把组件启动起来，`pkg` 承载主仓库内部核心实现，`staging` 维护可独立发布的公共模块源码，顶层 `plugin` 放置部分
+Admission/Auth 插件；Scheduler Framework 插件则主要位于 `pkg/scheduler/framework/plugins`。
+
