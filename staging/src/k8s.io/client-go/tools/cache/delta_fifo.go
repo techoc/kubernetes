@@ -786,7 +786,7 @@ func copyDeltas(d Deltas) Deltas {
 	return d2
 }
 
-// 当对象已被删除、但与 apiserver 断连期间错过了 watch 删除事件时，
+// DeletedFinalStateUnknown 当对象已被删除、但与 apiserver 断连期间错过了 watch 删除事件时，
 // DeletedFinalStateUnknown 会被放入 DeltaFIFO。此时我们无法知道对象最终的
 // “静止”状态，因此其中包含的 `Obj` 有可能是过期的。
 //

@@ -1170,35 +1170,32 @@ const (
 
 // ManagedFieldsEntry 由 workflow-id、FieldSet 以及该 FieldSet 适用资源的 group/version 组成。
 type ManagedFieldsEntry struct {
-	//
+
 	// Manager 是管理这些字段的 workflow 标识。
 	Manager string `json:"manager,omitempty" protobuf:"bytes,1,opt,name=manager"`
+
 	// +k8s:alpha(since: "1.37")=+k8s:required
-	//
 	// Operation 是产生该条目时的操作类型，合法值只有 'Apply' 与 'Update'。
 	Operation ManagedFieldsOperationType `json:"operation,omitempty" protobuf:"bytes,2,opt,name=operation,casttype=ManagedFieldsOperationType"`
-	//
+
 	// APIVersion 定义该字段集合适用的资源版本，格式同顶层 APIVersion（"group/version"）。
 	// 字段集合无法自动转换，因此必须记录其版本。
 	APIVersion string `json:"apiVersion,omitempty" protobuf:"bytes,3,opt,name=apiVersion"`
+
 	// +optional
-	//
 	// Time 是该条目被添加的时间戳。新增字段、修改所拥有字段的值或删除字段时都会更新；
 	// 但字段因被其他 manager 接管而移除时不会更新。
 	Time *Time `json:"time,omitempty" protobuf:"bytes,4,opt,name=time"`
 
-	//
 	// Fields 已墓碑化，用于说明 protobuf tag 5 为何被保留。
 
-	//
 	// FieldsType 用于区分不同的字段格式与版本，目前只有 "FieldsV1" 一种取值。
 	FieldsType string `json:"fieldsType,omitempty" protobuf:"bytes,6,opt,name=fieldsType"`
+
 	// +optional
-	//
 	// FieldsV1 保存 "FieldsV1" 类型描述的第一版 JSON 格式。
 	FieldsV1 *FieldsV1 `json:"fieldsV1,omitempty" protobuf:"bytes,7,opt,name=fieldsV1"`
 
-	//
 	// Subresource 是更新对象所用子资源的名称，通过主资源更新时为空。
 	// 该字段用于区分同名 manager（例如同名 manager 的 status 更新与普通更新视为不同）。
 	// 注意 APIVersion 与 Subresource 无关，始终对应主资源的版本。

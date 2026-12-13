@@ -215,21 +215,31 @@ type Typed[t comparable] struct {
 	// 从 processing 移除时，若它仍在 dirty 中，就把它重新放回 queue。
 	processing sets.Set[t]
 
+	// cond 用于保护上述队列与集合状态的并发访问，并在有新条目入队或队列关闭时唤醒等待的消费者 goroutine。
 	cond *sync.Cond
 
+	// shuttingDown 标记队列是否已开始关闭；为 true 时通常会拒绝接收新条目并唤醒阻塞的 goroutine。
 	shuttingDown bool
-	drain        bool
 
+	// drain 标记关闭时是否排空剩余条目（例如 ShutDownWithDrain 模式），直到队列中不再有待处理条目。
+	drain bool
+
+	// metrics 记录队列相关的监控指标（如入队数、排队时长、未完成工作数、处理耗时等）。
 	metrics queueMetrics[t]
 
+	// unfinishedWorkUpdatePeriod 是后台定时刷新“未完成工作（unfinished work）”指标的时间间隔。
 	unfinishedWorkUpdatePeriod time.Duration
-	clock                      clock.WithTicker
+
+	// clock 提供可注入的时钟与定时器接口（如真实时钟或测试用假时钟），便于时间相关逻辑的单元测试。
+	clock clock.WithTicker
 
 	// wg 管理队列启动的 goroutine，使 ShutDown 能优雅等待它们退出。
 	wg sync.WaitGroup
 
+	// stopCh 是用于广播停止信号的通道，通知后台周期任务（如指标更新 goroutine）结束运行。
 	stopCh chan struct{}
-	// stopOnce 保证只发出一次关闭信号。
+
+	// stopOnce 保证只发出一次关闭信号（安全关闭 stopCh 且只执行一次清理逻辑）。
 	stopOnce sync.Once
 }
 
